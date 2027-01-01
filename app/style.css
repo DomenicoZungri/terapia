@@ -1,10 +1,10 @@
 @import "tailwindcss";
 body {
   --paper: white;
-  --mint: #dbf4eb;
-  --ink: #055f56;
-  background: #f2f7f6;
-  color: #173c41;
+  --soft: #eeeeff;
+  --ink: #393e99;
+  background: #faf8f4;
+  color: #202348;
   font: 18px/1.48 system-ui;
   max-width: 720px;
   margin: auto;
@@ -27,14 +27,14 @@ textarea {
   min-height: 48px;
 }
 button {
-  background: var(--mint);
+  background: var(--soft);
   color: var(--ink);
   font-weight: 650;
   cursor: pointer;
 }
 input,
 textarea {
-  border: 1px solid #729995;
+  border: 1px solid #8586ac;
   width: 100%;
   margin: 5px 0 12px;
 }
@@ -55,19 +55,6 @@ section {
   margin: 12px 0;
   border-radius: 22px;
   box-shadow: 0 3px 14px #002d3010;
-}
-.hero {
-  background:
-    radial-gradient(circle at 97% 0%, #39bc982e 18%, transparent 18.3%),
-    linear-gradient(120deg, #034646, #06796c);
-  color: white;
-  padding: 22px;
-}
-.hero button {
-  background: #cffcda;
-  color: #073d33;
-  width: 100%;
-  margin-top: 16px;
 }
 small {
   display: block;
@@ -100,16 +87,16 @@ nav svg {
   margin: auto auto 4px;
 }
 .active {
-  background: #00645c;
+  background: #4446ab;
   color: white;
 }
 @media (prefers-color-scheme: dark) {
   body {
-    --paper: #1c3539;
-    --mint: #284845;
-    --ink: #abefd6;
-    background: #102527;
-    color: #effffd;
+    --paper: #242642;
+    --soft: #32345b;
+    --ink: #d7dbff;
+    background: #151729;
+    color: #f7f6ff;
     color-scheme: dark;
   }
 }
@@ -120,5 +107,171 @@ nav svg {
   }
   section {
     break-inside: avoid;
+  }
+}
+header button {
+  background: transparent;
+  text-decoration: underline;
+}
+header + small {
+  margin: 0;
+  font-size: 14px;
+}
+.heading {
+  margin: 20px 0;
+}
+.heading p {
+  font-size: 16px;
+  text-transform: capitalize;
+  color: var(--ink);
+}
+.ring {
+  display: grid;
+  place-content: center;
+  position: relative;
+  text-align: center;
+  flex: none;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  background: conic-gradient(#7674ef var(--amount), #babbe04a 0);
+  isolation: isolate;
+  line-height: 1.2;
+}
+.ring:before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--paper);
+  z-index: -1;
+}
+.ring span {
+  font-size: 13px;
+}
+.hero {
+  background:
+    linear-gradient(90deg, #282962 10%, #282962ea 36%, transparent 86%),
+    url(/tramonto.svg) right center/auto 100% no-repeat,
+    #282962;
+  color: white;
+  padding: 22px;
+  box-shadow: 0 10px 24px #31276526;
+}
+.hero strong {
+  display: block;
+  font-size: 54px;
+  line-height: 1.2;
+  margin: 5px 0;
+  letter-spacing: -2px;
+}
+.hero .line {
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 650;
+}
+.hero span,
+.late {
+  background: #ffe0c5;
+  color: #793911;
+}
+.hero span,
+.slot small {
+  border-radius: 24px;
+  padding: 4px 10px;
+  font-size: 14px;
+  width: fit-content;
+}
+.hero h2,
+.hero p {
+  margin: 0;
+  text-shadow: 0 1px 5px #171740;
+}
+.hero button {
+  display: block;
+  background: white;
+  color: #292d70;
+  margin-top: 16px;
+  padding: 10px 20px;
+}
+.zone {
+  float: right;
+  margin-top: -40px;
+}
+.hero + h2 {
+  margin-top: 24px;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  padding: 16px 12px;
+  gap: 8px;
+  align-items: start;
+}
+.slot time {
+  font-weight: bold;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.details {
+  border-left: 2px solid #ccccee;
+  padding-left: 17px;
+  position: relative;
+  min-width: 0;
+}
+.details:before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  background: #7878d9;
+  border-radius: 50%;
+}
+.details p {
+  font-size: 16px;
+}
+.slot small:not(.late) {
+  background: var(--soft);
+  color: var(--ink);
+}
+.slot button {
+  margin-top: 6px;
+  background: #4446ab;
+  color: white;
+}
+nav {
+  border-radius: 22px 22px 0 0;
+}
+@media (min-width: 580px) {
+  .slot {
+    grid-template-columns: 85px 1fr;
+    padding: 20px;
+  }
+  .details {
+    padding-right: 195px;
+  }
+  .details button {
+    position: absolute;
+    right: 0;
+    top: 10px;
+  }
+  .hero {
+    padding: 30px;
+  }
+}
+@media (max-width: 370px) {
+  h1 {
+    font-size: 23px;
+  }
+  .hero {
+    padding: 15px;
+  }
+  .hero .line {
+    font-size: 14px;
+  }
+  .slot button {
+    font-size: 16px;
   }
 }

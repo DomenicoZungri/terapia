@@ -176,33 +176,35 @@ export default function App() {
         },
       });
   }
+  const wait = next ? minutes(next.time) - minutes(time) : 0;
   const agenda = items.map((p) => (
-    <section key={p.id}>
-      <div className="line">
-        <strong>{p.time}</strong>
-        <small>
+    <section key={p.id} className="slot">
+      <time>{p.time}</time>
+      <div className="details">
+        <b>{p.name}</b>
+        <p>{p.dose}</p>
+        <small className={record(p) ? "ok" : p.time < time ? "late" : ""}>
           {record(p)
             ? "✓ Confermato alle " + record(p).at
             : p.time < time
               ? "Da verificare"
               : "In programma"}
         </small>
+        {!viewer && !record(p) && (!db || p.time <= time) && (
+          <div>
+            <button disabled={busy} onClick={() => mark(p)}>
+              {db ? "Registra assunzione" : "Simula conferma"}
+            </button>
+          </div>
+        )}
       </div>
-      <b>{p.name}</b> · {p.dose}
-      {!viewer && !record(p) && (!db || p.time <= time) && (
-        <div>
-          <button disabled={busy} onClick={() => mark(p)}>
-            {db ? "Registra assunzione" : "Simula conferma"}
-          </button>
-        </div>
-      )}
     </section>
   ));
   return (
     <>
       <header>
         <span>
-          <Plus className="bg-teal-700 text-white rounded-lg" size={32} />{" "}
+          <Plus className="bg-indigo-700 text-white rounded-lg" size={32} />{" "}
           Terapia
         </span>
         {db ? (
@@ -220,32 +222,60 @@ export default function App() {
           ? viewer
             ? "Familiare · sola lettura"
             : "Profilo personale"
-          : "Demo temporanea · Solo dati fittizi"}
+          : "Demo · Dati di esempio"}
       </small>
-      <h1 className="mt-5">{tab ? tabs[tab] : "La tua giornata"}</h1>
-      <p>
-        {now.toLocaleDateString("it-IT", { ...zone, dateStyle: "full" })} ·
-        Italia
-      </p>
+      <div className="line heading">
+        <div>
+          <p>
+            {now.toLocaleDateString("it-IT", {
+              ...zone,
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+            })}
+          </p>
+          <h1>{tab ? tabs[tab] : "La tua giornata"}</h1>
+        </div>
+        {(tab < 2 || tab === 4) && (
+          <div
+            className="ring"
+            style={{ "--amount": (100 * done) / (items.length || 1) + "%" }}
+          >
+            <b>
+              {done} di {items.length}
+            </b>
+            <span>conferme</span>
+          </div>
+        )}
+      </div>
       {(tab < 2 || tab === 4) && (
         <>
-          <section>
-            <div className="line">
-              <b>Conferme</b>
-              {done} di {items.length}
-            </div>
-            <div className="bg-slate-200 rounded-full mt-3">
-              <div
-                className="bg-teal-600 h-3 rounded-full"
-                style={{ width: (100 * done) / (items.length || 1) + "%" }}
-              />
-            </div>
-          </section>
+          {!tab && !next && (
+            <section className="hero">
+              <b>Riepilogo di oggi</b>
+              <strong>{items.length - done}</strong>
+              <p>
+                {!items.length
+                  ? "Nessun orario"
+                  : done === items.length
+                    ? "Tutto confermato"
+                    : items.length - done === 1
+                      ? "Orario da verificare"
+                      : "Orari da verificare"}
+              </p>
+            </section>
+          )}
           {!tab && next && (
             <section className="hero">
               <div className="line">
-                Prossimo orario{" "}
-                <span>Tra {minutes(next.time) - minutes(time)} min</span>
+                Prossimo orario
+                <span>
+                  {wait
+                    ? "Tra " +
+                      (wait >= 60 ? Math.floor(wait / 60) + " h " : "") +
+                      (wait % 60 ? (wait % 60) + " min" : "")
+                    : "Adesso"}
+                </span>
               </div>
               <strong className="text-5xl block my-3">{next.time}</strong>
               <h2>{next.name}</h2>
@@ -279,7 +309,8 @@ export default function App() {
               <Bell /> Attiva avvisi
             </button>
           )}
-          <h2>Programma di oggi</h2>
+          <h2>Orari di oggi</h2>
+          <small className="zone">Ora italiana</small>
           {agenda.length ? agenda : "Nessun orario configurato."}
           {tab === 1 && (
             <>

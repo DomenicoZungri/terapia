@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9296eb"/><stop offset=".62" stop-color="#ffb799"/></linearGradient><path id="tree" d="M0 0Q-13 70 0 65Q13 70 0 0M0 45v32" stroke="#212555" stroke-width="2"/></defs>
+<path fill="url(#sky)" d="M0 0H360V240H0z"/>
+<circle cx="266" cy="99" r="44" fill="#ffdfae"/>
+<path fill="#fbe1ca" d="M285 81q8-10 15-6q10-16 25-2q14-3 20 8M178 49q14-12 21-4q12-19 27 1l17 3"/>
+<path stroke="#454280" fill="none" stroke-width="2" d="M244 33q7-2 10 5q2-6 10-7m8 16q5-1 7 3q2-5 7-5"/>
+<path fill="#b786b4" d="M0 132Q93 53 214 126T360 107V240H0"/>
+<path fill="#7772bd" d="M0 135Q120 205 255 124Q321 94 360 110V240H0"/>
+<path fill="#54539e" d="M0 110Q130 80 265 165L360 145V240H0"/>
+<path fill="#363977" d="M0 186Q180 208 360 126V240H0"/>
+<g fill="#212555"><use href="#tree" x="314" y="95"/><use href="#tree" transform="translate(332 116) scale(.7)"/><use href="#tree" transform="translate(268 151) scale(.42)"/><path d="M0 211Q145 235 360 150V240H0"/></g></svg>
