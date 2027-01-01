@@ -1,0 +1,439 @@
+"use client";
+import { useEffect, useState } from "react";
+import {
+  House,
+  CalendarDays,
+  Pill,
+  NotebookPen,
+  Users,
+  Volume2,
+  Check,
+  Plus,
+  Bell,
+} from "lucide-react";
+import { createClient } from "@supabase/supabase-js";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
+  key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  vapid = process.env.NEXT_PUBLIC_VAPID_KEY;
+const db = url && key ? createClient(url, key) : null;
+const tabs = ["Oggi", "Agenda", "Farmaci", "Diario", "Famiglia"],
+  icons = [House, CalendarDays, Pill, NotebookPen, Users];
+const zone = { timeZone: "Europe/Rome" },
+  date = (d) => d.toLocaleDateString("sv-SE", zone),
+  clock = (d) => d.toLocaleTimeString("it-IT", { ...zone, timeStyle: "short" });
+const demo = {
+  plan: ["08:00", "13:00", "19:00"].map((time, i) => ({
+    time,
+    id: String(i),
+    name: "Esempio " + ["A", "B", "C"][i],
+    dose: "Dose simulata",
+  })),
+  logs: {},
+  notes: {},
+};
+export default function App() {
+  const [tab, T] = useState(0),
+    [user, U] = useState(null),
+    [row, R] = useState(null),
+    [now, N] = useState(null),
+    [error, E] = useState(""),
+    [day, D] = useState(""),
+    [busy, B] = useState(false);
+  useEffect(() => {
+    N(new Date());
+    const timer = setInterval(() => N(new Date()), 10000);
+    navigator.serviceWorker?.register("/sw.js");
+    if (!db) R({ data: demo });
+    const auth = db?.auth.onAuthStateChange((_, s) => {
+      U(s?.user || null);
+      if (!s) R(null);
+    });
+    return () => {
+      clearInterval(timer);
+      auth?.data.subscription.unsubscribe();
+    };
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    async function refresh() {
+      const { data, error } = await db.from("plans").select().single();
+      if (active) {
+        if (error) {
+          R(null);
+          E("Agenda non disponibile. Controlla rete e autorizzazioni.");
+        } else R((old) => (old?.version > data.version ? old : data));
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user]);
+  async function save(data) {
+    if (!db) {
+      R({ data });
+      return true;
+    }
+    B(true);
+    const res = await db
+      .from("plans")
+      .update({ data, version: row.version + 1 })
+      .eq("owner", row.owner)
+      .eq("version", row.version)
+      .select()
+      .single();
+    B(false);
+    if (res.error) {
+      alert("Modifica non salvata. Ricarica e verifica i dati.");
+      return false;
+    }
+    R(res.data);
+    return true;
+  }
+  async function push() {
+    try {
+      if ((await Notification.requestPermission()) !== "granted") throw Error();
+      const worker = await navigator.serviceWorker.ready;
+      const sub = await worker.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: vapid,
+      });
+      const { error } = await db
+        .from("devices")
+        .upsert({ id: user.id, subscription: sub.toJSON() });
+      if (error) throw error;
+      alert("Dispositivo registrato. Verifica gli avvisi con una prova.");
+    } catch {
+      alert(
+        "Avvisi non disponibili. Su iPhone apri Terapia dalla schermata Home.",
+      );
+    }
+  }
+  if (!now) return <p>Apertura di Terapia…</p>;
+  if (!row)
+    return (
+      <section>
+        <h1>Terapia</h1>
+        {user ? (
+          <button onClick={() => db.auth.signOut()}>Esci</button>
+        ) : (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const { error } = await db.auth.signInWithPassword(
+                Object.fromEntries(new FormData(e.target)),
+              );
+              E(error ? "Accesso non riuscito" : "");
+            }}
+          >
+            <label>
+              Email
+              <input type="email" name="email" required />
+            </label>
+            <label>
+              Password
+              <input type="password" name="password" required />
+            </label>
+            <button>Accedi</button>
+          </form>
+        )}
+        <p>{error}</p>
+      </section>
+    );
+  const today = date(now),
+    selected = day || today,
+    time = clock(now),
+    viewer = db && user?.id !== row.owner;
+  const { plan, logs, notes } = row.data;
+  const items = plan
+    .filter((p) => (!p.start || p.start <= today) && (!p.end || p.end >= today))
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const record = (p) => logs[today + "_" + p.id],
+    next = items.find((p) => !record(p) && p.time >= time),
+    done = items.filter(record).length;
+  const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+  function mark(p) {
+    if (viewer || busy || record(p) || date(new Date()) !== today) return;
+    if (
+      confirm(
+        (db ? "Confermi di aver già assunto " : "Simulare la conferma di ") +
+          p.name +
+          " · " +
+          p.dose +
+          " delle " +
+          p.time +
+          "?",
+      )
+    )
+      save({
+        ...row.data,
+        logs: {
+          ...logs,
+          [today + "_" + p.id]: { ...p, at: clock(new Date()) },
+        },
+      });
+  }
+  const agenda = items.map((p) => (
+    <section key={p.id}>
+      <div className="line">
+        <strong>{p.time}</strong>
+        <small>
+          {record(p)
+            ? "✓ Confermato alle " + record(p).at
+            : p.time < time
+              ? "Da verificare"
+              : "In programma"}
+        </small>
+      </div>
+      <b>{p.name}</b> · {p.dose}
+      {!viewer && !record(p) && (!db || p.time <= time) && (
+        <div>
+          <button disabled={busy} onClick={() => mark(p)}>
+            {db ? "Registra assunzione" : "Simula conferma"}
+          </button>
+        </div>
+      )}
+    </section>
+  ));
+  return (
+    <>
+      <header>
+        <span>
+          <Plus className="bg-teal-700 text-white rounded-lg" size={32} />{" "}
+          Terapia
+        </span>
+        {db ? (
+          <button className="text-sm" onClick={() => db.auth.signOut()}>
+            Esci
+          </button>
+        ) : (
+          <button className="text-sm" onClick={() => R({ data: demo })}>
+            Ricomincia
+          </button>
+        )}
+      </header>
+      <small>
+        {db
+          ? viewer
+            ? "Familiare · sola lettura"
+            : "Profilo personale"
+          : "Demo temporanea · Solo dati fittizi"}
+      </small>
+      <h1 className="mt-5">{tab ? tabs[tab] : "La tua giornata"}</h1>
+      <p>
+        {now.toLocaleDateString("it-IT", { ...zone, dateStyle: "full" })} ·
+        Italia
+      </p>
+      {(tab < 2 || tab === 4) && (
+        <>
+          <section>
+            <div className="line">
+              <b>Conferme</b>
+              {done} di {items.length}
+            </div>
+            <div className="bg-slate-200 rounded-full mt-3">
+              <div
+                className="bg-teal-600 h-3 rounded-full"
+                style={{ width: (100 * done) / (items.length || 1) + "%" }}
+              />
+            </div>
+          </section>
+          {!tab && next && (
+            <section className="hero">
+              <div className="line">
+                Prossimo orario{" "}
+                <span>Tra {minutes(next.time) - minutes(time)} min</span>
+              </div>
+              <strong className="text-5xl block my-3">{next.time}</strong>
+              <h2>{next.name}</h2>
+              {next.dose}
+              <button
+                onClick={() => {
+                  if (!window.speechSynthesis)
+                    return alert("Voce non disponibile");
+                  let msg = new SpeechSynthesisUtterance(
+                    next.time + " " + next.name + " " + next.dose,
+                  );
+                  msg.lang = "it-IT";
+                  speechSynthesis.speak(msg);
+                }}
+              >
+                <Volume2 /> Ascolta
+              </button>
+            </section>
+          )}
+          {tab === 4 && (
+            <section>
+              {db
+                ? "Aggiornamento ogni 15 secondi."
+                : "Anteprima sullo stesso dispositivo."}{" "}
+              Una conferma mancante va verificata con la persona. Evita di
+              ripetere una dose nel dubbio.
+            </section>
+          )}
+          {db && vapid && tab === 4 && (
+            <button onClick={push}>
+              <Bell /> Attiva avvisi
+            </button>
+          )}
+          <h2>Programma di oggi</h2>
+          {agenda.length ? agenda : "Nessun orario configurato."}
+          {tab === 1 && (
+            <>
+              <h2>Storico · {Object.keys(logs).length} conferme</h2>
+              {Object.entries(logs)
+                .reverse()
+                .map(([k, p]) => (
+                  <section key={k}>
+                    {k.slice(0, 10)} · {p.time} · {p.name} · {p.dose} · ✓ {p.at}
+                  </section>
+                ))}
+              <button onClick={() => print()}>Stampa / PDF</button>
+            </>
+          )}
+        </>
+      )}
+      {tab === 2 && (
+        <>
+          {plan.map((p) => (
+            <section key={p.id}>
+              <b>
+                {p.name} · {p.time}
+              </b>
+              <p>{p.dose}</p>
+              <small>
+                {p.start} {p.end && " fino al " + p.end}{" "}
+                {p.stock && " · Scorta " + p.stock}
+              </small>
+              {!viewer && (
+                <button
+                  onClick={() =>
+                    confirm("Rimuovere questo orario dal piano?") &&
+                    save({
+                      ...row.data,
+                      plan: plan.filter((x) => x.id !== p.id),
+                    })
+                  }
+                >
+                  Rimuovi
+                </button>
+              )}
+            </section>
+          ))}
+          {!viewer && (
+            <section>
+              <h2>Aggiungi orario quotidiano</h2>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  let f = e.target,
+                    p = Object.fromEntries(new FormData(f));
+                  if (
+                    (p.end && p.end < p.start) ||
+                    plan.some(
+                      (x) =>
+                        x.name.trim().toLowerCase() ===
+                          p.name.trim().toLowerCase() && x.time === p.time,
+                    )
+                  )
+                    return alert("Verifica date o orario duplicato");
+                  if (
+                    confirm(
+                      "Hai verificato nome, dose e orario con la prescrizione aggiornata?",
+                    ) &&
+                    (await save({
+                      ...row.data,
+                      plan: [...plan, { ...p, id: crypto.randomUUID() }],
+                    }))
+                  )
+                    f.reset();
+                }}
+              >
+                {[
+                  "Nome e formulazione",
+                  "Dose prescritta",
+                  "Orario",
+                  "Dal",
+                  "Fino al (facoltativo)",
+                  "Scorta (facoltativa)",
+                ].map((l, i) => (
+                  <label key={l}>
+                    {l}
+                    <input
+                      name={
+                        ["name", "dose", "time", "start", "end", "stock"][i]
+                      }
+                      type={["text", "text", "time", "date", "date", "text"][i]}
+                      defaultValue={i === 3 ? today : ""}
+                      required={i < 4}
+                    />
+                  </label>
+                ))}
+                <button disabled={busy}>Salva orario</button>
+              </form>
+            </section>
+          )}
+        </>
+      )}
+      {tab === 3 && (
+        <section>
+          <label>
+            Data
+            <input
+              type="date"
+              max={today}
+              value={selected}
+              onChange={(e) => D(e.target.value)}
+            />
+          </label>
+          <form
+            key={selected}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await save({
+                  ...row.data,
+                  notes: { ...notes, [selected]: e.target.note.value },
+                })
+              )
+                alert("Diario aggiornato");
+            }}
+          >
+            <label>
+              Mobilità, tremore, sonno e umore
+              <textarea
+                rows={6}
+                name="note"
+                defaultValue={notes[selected]}
+                readOnly={!!viewer}
+              />
+            </label>
+            {!viewer && <button>Salva diario</button>}
+          </form>
+          <button onClick={() => print()}>Stampa / PDF</button>
+        </section>
+      )}
+      <nav>
+        {tabs.map((t, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              key={t}
+              className={tab === i ? "active" : ""}
+              onClick={() => {
+                T(i);
+                scrollTo(0, 0);
+              }}
+            >
+              <Icon />
+              {t}
+            </button>
+          );
+        })}
+      </nav>
+    </>
+  );
+}

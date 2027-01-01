@@ -1,0 +1,124 @@
+@import "tailwindcss";
+body {
+  --paper: white;
+  --mint: #dbf4eb;
+  --ink: #055f56;
+  background: #f2f7f6;
+  color: #173c41;
+  font: 18px/1.48 system-ui;
+  max-width: 720px;
+  margin: auto;
+  padding: 20px 16px 140px;
+  overflow-wrap: anywhere;
+}
+header,
+nav,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+button,
+input,
+textarea {
+  padding: 12px;
+  border-radius: 15px;
+  min-height: 48px;
+}
+button {
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+input,
+textarea {
+  border: 1px solid #729995;
+  width: 100%;
+  margin: 5px 0 12px;
+}
+h1,
+header {
+  font-weight: 760;
+  font-size: 28px;
+  letter-spacing: -1px;
+}
+h2 {
+  font-size: 21px;
+  font-weight: 700;
+  margin: 14px 0;
+}
+section {
+  padding: 18px;
+  background: var(--paper);
+  margin: 12px 0;
+  border-radius: 22px;
+  box-shadow: 0 3px 14px #002d3010;
+}
+.hero {
+  background:
+    radial-gradient(circle at 97% 0%, #39bc982e 18%, transparent 18.3%),
+    linear-gradient(120deg, #034646, #06796c);
+  color: white;
+  padding: 22px;
+}
+.hero button {
+  background: #cffcda;
+  color: #073d33;
+  width: 100%;
+  margin-top: 16px;
+}
+small {
+  display: block;
+  font-size: 15px;
+  margin: 6px 0;
+}
+nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  width: min(720px, 100%);
+  box-shadow: 0 -4px 18px #00232012;
+  padding: 9px 4px max(12px, env(safe-area-inset-bottom));
+  gap: 0;
+}
+nav button {
+  width: 20%;
+  background: none;
+  font-size: clamp(12px, 3.5vw, 16px);
+  padding: 9px 0;
+}
+svg {
+  display: inline;
+  vertical-align: middle;
+}
+nav svg {
+  display: block;
+  margin: auto auto 4px;
+}
+.active {
+  background: #00645c;
+  color: white;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    --paper: #1c3539;
+    --mint: #284845;
+    --ink: #abefd6;
+    background: #102527;
+    color: #effffd;
+    color-scheme: dark;
+  }
+}
+@media print {
+  button,
+  nav {
+    display: none;
+  }
+  section {
+    break-inside: avoid;
+  }
+}
