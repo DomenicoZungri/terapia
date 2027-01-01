@@ -257,7 +257,7 @@ export default function App() {
     selected = day || today,
     time = clock(now),
     viewer = db && user?.id !== row.owner;
-  const { plan, logs, notes } = row.data;
+  const { plan, logs, notes, draft } = row.data;
   const items = plan
     .filter((p) => (!p.start || p.start <= today) && (!p.end || p.end >= today))
     .sort((a, b) => a.time.localeCompare(b.time));
@@ -346,7 +346,7 @@ export default function App() {
           </p>
           <h1>{tab ? tabs[tab] : "Riepilogo"}</h1>
         </div>
-        {(tab < 2 || tab === 4) && (
+        {items.length > 0 && (tab < 2 || tab === 4) && (
           <div
             className="ring"
             style={{ "--amount": (100 * done) / (items.length || 1) + "%" }}
@@ -358,9 +358,49 @@ export default function App() {
           </div>
         )}
       </div>
+      {draft?.groups && tab !== 3 && (
+        <>
+          <section className="draft">
+            <b>Prescrizione del {draft.date} · Bozza</b>
+            <p>
+              Da verificare con il medico prima dell’uso. Queste voci non
+              generano avvisi né conferme.
+            </p>
+            {tab !== 2 && tab !== 1 && (
+              <button
+                onClick={() => {
+                  T(2);
+                  scrollTo(0, 0);
+                }}
+              >
+                Vedi prescrizione
+              </button>
+            )}
+          </section>
+          {(tab === 1 || tab === 2) && (
+            <article>
+              {draft.groups.map((group) => (
+                <div key={group.title}>
+                  <h2>{group.title}</h2>
+                  <section className="draftList">
+                    {group.rows.map(([label, title, detail], index) => (
+                      <div key={index}>
+                        <small>{label}</small>
+                        <b>{title}</b>
+                        <p>{detail}</p>
+                      </div>
+                    ))}
+                  </section>
+                </div>
+              ))}
+              <button onClick={() => print()}>Stampa bozza / PDF</button>
+            </article>
+          )}
+        </>
+      )}
       {(tab < 2 || tab === 4) && (
         <>
-          {!tab && !next && (
+          {!tab && !next && (!draft || items.length > 0) && (
             <section className="hero">
               <b>
                 <Pill size={22} /> Oggi
@@ -440,13 +480,17 @@ export default function App() {
               <button onClick={disablePush}>Disattiva avvisi</button>
             </section>
           )}
-          <div className="line">
-            <h2>Orari di oggi</h2>
-            <small>Ora italiana</small>
-          </div>
-          <div className="schedule">
-            {agenda.length ? agenda : "Nessun orario configurato."}
-          </div>
+          {(!draft || items.length > 0) && (
+            <>
+              <div className="line">
+                <h2>Orari di oggi</h2>
+                <small>Ora italiana</small>
+              </div>
+              <div className="schedule">
+                {agenda.length ? agenda : "Nessun orario configurato."}
+              </div>
+            </>
+          )}
           {tab === 1 && (
             <>
               <h2>Storico · {Object.keys(logs).length} conferme</h2>

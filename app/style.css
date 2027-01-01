@@ -328,3 +328,32 @@ html[data-theme="light"] {
     --muted: black;
   }
 }
+.draft {
+  border-left: 5px solid #ec9226;
+}
+.draft p,
+.draftList p {
+  margin: 6px 0 10px;
+  font-size: 17px;
+}
+.draftList > div + div {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.draftList small {
+  font-weight: 700;
+  color: var(--blue);
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+@media print {
+  .draftList {
+    break-inside: auto;
+  }
+  .draftList > div {
+    break-inside: avoid;
+  }
+  article h2 {
+    break-after: avoid;
+  }
+}
