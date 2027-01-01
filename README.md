@@ -1,8 +1,8 @@
 # Terapia
-PWA italiana per una coppia di utenti. In assenza delle due variabili pubbliche Supabase si apre una demo temporanea. Non inserire dati personali nella demo, nel codice o nelle issue. Progetto sperimentale, da verificare prima di qualsiasi utilizzo reale. Mantieni sveglie indipendenti.
+PWA italiana per una coppia di utenti. Il sito usa il progetto Supabase configurato in app/page.jsx tramite chiave pubblicabile. Per una demo locale temporanea usa NEXT_PUBLIC_DEMO=true in .env.local. Non inserire dati personali nella demo, nel codice o nelle issue. Progetto sperimentale, da verificare prima di qualsiasi utilizzo reale. Mantieni sveglie indipendenti.
 
 ## Avvio
-Node 24. Esegui `npm ci`, poi `npm run dev`. Per produzione usa `npm run build` e `npm start`. Importa il repository in Vercel come Next.js con ramo main. Senza variabili puoi provare la demo.
+Node 24. Esegui `npm ci`, poi `npm run dev`. Per produzione usa `npm run build` e `npm start`. Importa il repository in Vercel come Next.js con ramo main. Non impostare NEXT_PUBLIC_DEMO in produzione.
 
 ## Configurazione privata
 1. Crea un progetto Supabase in UE. Esegui schema.sql nel SQL Editor una volta. Disabilita le registrazioni pubbliche. Crea due utenti distinti in Authentication. Con il consenso del paziente collega i loro UUID nel SQL Editor, sostituendo i segnaposto.
@@ -10,7 +10,7 @@ Node 24. Esegui `npm ci`, poi `npm run dev`. Per produzione usa `npm run build` 
     insert into public.plans(owner,viewer) values ('UUID_PAZIENTE','UUID_FAMILIARE');
 
 2. Per revocare la lettura imposta viewer a null sulla riga. Il familiare vede anche diario e storico. Ogni utente deve appartenere a una sola coppia. Controlla che un terzo account non legga dati e che il familiare non possa scrivere.
-3. Imposta URL e chiave anon pubblica in Vercel come in .env.example e ripeti il deploy. Le altre chiavi sono necessarie solo per gli avvisi. Non esporre service role, CRON_SECRET o chiave VAPID privata al client. Per sviluppo usa .env.local escluso da Git.
+3. Per cambiare progetto imposta insieme URL e chiave pubblicabile in Vercel come in .env.example e ripeti il deploy. Le altre chiavi sono necessarie solo per gli avvisi. Non esporre service role, CRON_SECRET o chiave VAPID privata al client. Per sviluppo usa .env.local escluso da Git.
 4. Configura gli orari quotidiani confermati dal medico in Farmaci. Fuso Europe/Rome. Non gestisce prescrizioni condizionali, variazioni automatiche o dosi al bisogno. Le scorte sono annotazioni manuali. Esporta lo storico con Stampa. L'aggiornamento avviene ogni 15 secondi e richiede rete.
 
 ## Push facoltativo

@@ -14,7 +14,7 @@ revoke all on public.plans,public.devices,public.sent from public,anon,authentic
 grant select,update(data,version) on public.plans to authenticated;
 grant select,insert,update,delete on public.devices to authenticated;
 grant all on public.plans,public.devices,public.sent to service_role;
-create policy family on public.plans for select to authenticated using(auth.uid() in (owner,viewer));
-create policy personal on public.plans for update to authenticated using(auth.uid()=owner) with check(auth.uid()=owner);
-create policy phone on public.devices for all to authenticated using(auth.uid()=id) with check(auth.uid()=id);
+create policy family on public.plans for select to authenticated using((select auth.uid()) in (owner,viewer));
+create policy personal on public.plans for update to authenticated using((select auth.uid())=owner) with check((select auth.uid())=owner);
+create policy phone on public.devices for all to authenticated using((select auth.uid())=id) with check((select auth.uid())=id);
 commit;

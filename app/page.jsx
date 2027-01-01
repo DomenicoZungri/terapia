@@ -15,10 +15,18 @@ import {
   Bell,
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-  key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+// This client key is public. Database access is restricted by RLS.
+const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    "https://jxzdfdkmdefekhraucvl.supabase.co",
+  key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    (process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? null
+      : "sb_publishable_H7DIXfVqp-GGRWKffpG__g_dj-xTkIC"),
   vapid = process.env.NEXT_PUBLIC_VAPID_KEY;
-const db = url && key ? createClient(url, key) : null;
+const db =
+  process.env.NEXT_PUBLIC_DEMO === "true" ? null : createClient(url, key);
 const tabs = ["Oggi", "Agenda", "Farmaci", "Diario", "Famiglia"],
   icons = [House, CalendarDays, Pill, NotebookPen, Users];
 const zone = { timeZone: "Europe/Rome" },
@@ -104,12 +112,24 @@ export default function App() {
     if (!user) return;
     let active = true;
     async function refresh() {
-      const { data, error } = await db.from("plans").select().single();
+      const { data, error } = await db.from("plans").select().maybeSingle();
       if (active) {
         if (error) {
           R(null);
           E("Agenda non disponibile. Controlla rete e autorizzazioni.");
-        } else R((old) => (old?.version > data.version ? old : data));
+        } else if (!data) {
+          R(null);
+          E(
+            "Profilo in attesa di collegamento. La pagina si aggiorna automaticamente.",
+          );
+        } else {
+          E("");
+          R((old) =>
+            old?.owner === data.owner && old.version > data.version
+              ? old
+              : data,
+          );
+        }
       }
     }
     refresh();
@@ -174,7 +194,10 @@ export default function App() {
     }
   }
   if (!now) return <p>Apertura di Terapia…</p>;
-  if (!row)
+  if (
+    !row ||
+    (db && (!user || (user.id !== row.owner && user.id !== row.viewer)))
+  )
     return (
       <section>
         <div className="line">
@@ -195,16 +218,26 @@ export default function App() {
           >
             <label>
               Email
-              <input type="email" name="email" required />
+              <input
+                type="email"
+                autoComplete="username"
+                name="email"
+                required
+              />
             </label>
             <label>
               Password
-              <input type="password" name="password" required />
+              <input
+                type="password"
+                autoComplete="current-password"
+                name="password"
+                required
+              />
             </label>
             <button>Accedi</button>
           </form>
         )}
-        <p>{error}</p>
+        <p role="status">{error}</p>
       </section>
     );
   const today = date(now),
