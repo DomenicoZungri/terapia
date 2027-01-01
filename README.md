@@ -13,16 +13,8 @@ Node 24. Esegui `npm ci`, poi `npm run dev`. Per produzione usa `npm run build` 
 3. Per cambiare progetto imposta insieme URL e chiave pubblicabile in Vercel come in .env.example e ripeti il deploy. Le altre chiavi sono necessarie solo per gli avvisi. Non esporre service role, CRON_SECRET o chiave VAPID privata al client. Per sviluppo usa .env.local escluso da Git.
 4. Configura gli orari quotidiani confermati dal medico in Farmaci. Fuso Europe/Rome. Non gestisce prescrizioni condizionali, variazioni automatiche o dosi al bisogno. Le scorte sono annotazioni manuali. Esporta lo storico con Stampa. L'aggiornamento avviene ogni 15 secondi e richiede rete.
 
-## Push facoltativo
-Genera chiavi con `npx web-push generate-vapid-keys`. Configura le variabili restanti in Vercel, incluso un segreto casuale lungo e un contatto mailto valido. Ripeti il deploy. In Supabase abilita pg_cron e pg_net. Salva nel Vault i segreti terapia_url (origine HTTPS di produzione senza barra finale) e terapia_secret (stesso valore di CRON_SECRET). Esegui nel SQL Editor
+## Avvisi gestiti da Supabase
 
-```sql
-select cron.schedule('terapia-reminders','* * * * *',$$
- select net.http_post(
- url := (select decrypted_secret from vault.decrypted_secrets where name='terapia_url') || '/api/reminders',
- headers := jsonb_build_object('Authorization','Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name='terapia_secret')),
- body := '{}'::jsonb);
-$$);
-```
+Il progetto attivo usa supabase/notifications.sql e la funzione terapia-reminders. Chiavi private in Vault, controllo del ticket x-schedule nella funzione con verifica JWT della piattaforma disabilitata. Non abilitare anche il vecchio endpoint Vercel. Per un nuovo ambiente adattare il dominio e il riferimento del progetto, distribuire la funzione e invocare una volta la chiamata net.http_post senza le condizioni sui dispositivi per inizializzare le chiavi. Il cron controlla ogni minuto se sono presenti piani e dispositivi. Le tracce di deduplicazione vengono eliminate dopo 7 giorni.
 
-Controlla limiti gratuiti e consumi prima di abilitare la pianificazione. Su Android installa da Chrome. Su iPhone con iOS 16.4 o successivo usa Safari → Condividi → Aggiungi alla schermata Home. Apri dall'icona e abilita gli avvisi in Famiglia su ciascun dispositivo. Un dispositivo per utente, disattiva le notifiche nelle impostazioni del dispositivo se lo cedi. Prova con dati simulati prima di inserire dati reali. Avvisi generici all'orario e dopo 10 minuti, al familiare dopo 20 minuti se manca la registrazione. Nessun recupero dopo il cambio di giorno o interruzioni prolungate. Consegna non garantita. Verifica periodicamente gli errori del cron e i permessi. L'app non prescrive dosi.
+Su Android installa da Chrome. Su iPhone con iOS 16.4 o successivo usa Safari → Condividi → Aggiungi alla schermata Home. Apri dall'icona e abilita gli avvisi in Famiglia su ciascun dispositivo. Un dispositivo per utente. Disattiva gli avvisi prima di cedere il telefono. Prova con dati simulati prima di inserire dati reali. Avvisi generici all'orario e dopo 10 minuti, al familiare dopo 20 minuti se manca la registrazione. Nessun recupero dopo il cambio di giorno o interruzioni prolungate. Consegna non garantita. Mantieni sveglie indipendenti.

@@ -24,7 +24,7 @@ const url =
     (process.env.NEXT_PUBLIC_SUPABASE_URL
       ? null
       : "sb_publishable_H7DIXfVqp-GGRWKffpG__g_dj-xTkIC"),
-  vapid = process.env.NEXT_PUBLIC_VAPID_KEY;
+  defaultKey = process.env.NEXT_PUBLIC_VAPID_KEY;
 const db =
   process.env.NEXT_PUBLIC_DEMO === "true" ? null : createClient(url, key);
 const tabs = ["Oggi", "Agenda", "Farmaci", "Diario", "Famiglia"],
@@ -87,6 +87,7 @@ export default function App() {
       )}
     </button>
   );
+  const [vapid, setVapid] = useState(defaultKey);
   const [tab, T] = useState(0),
     [user, U] = useState(null),
     [row, R] = useState(null),
@@ -111,6 +112,12 @@ export default function App() {
   useEffect(() => {
     if (!user) return;
     let active = true;
+    db.from("push_info")
+      .select("public_key")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data?.public_key) setVapid(data.public_key);
+      });
     async function refresh() {
       const { data, error } = await db.from("plans").select().maybeSingle();
       if (active) {
@@ -177,10 +184,16 @@ export default function App() {
   async function push() {
     try {
       if ((await Notification.requestPermission()) !== "granted") throw Error();
+      if (!("serviceWorker" in navigator) || !("PushManager" in window))
+        throw Error();
       const worker = await navigator.serviceWorker.ready;
+      const subscriptionKey = Uint8Array.from(
+        atob(vapid.replace(/-/g, "+").replace(/_/g, "/")),
+        (c) => c.charCodeAt(0),
+      );
       const sub = await worker.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: vapid,
+        applicationServerKey: subscriptionKey,
       });
       const { error } = await db
         .from("devices")
