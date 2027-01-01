@@ -1,15 +1,23 @@
 @import "tailwindcss";
 body {
   --paper: white;
-  --soft: #eeeeff;
-  --ink: #393e99;
-  background: #faf8f4;
-  color: #202348;
-  font: 18px/1.48 system-ui;
-  max-width: 720px;
+  --blue: #0062ce;
+  --soft: #eaf3ff;
+  --pink: #c82150;
+  --muted: #62626c;
+  --rule: #dedee5;
+  background: #f2f2f7;
+  color: #151518;
+  font:
+    18px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    sans-serif;
+  max-width: 700px;
   margin: auto;
-  padding: 20px 16px 140px;
+  padding: 12px 17px 130px;
   overflow-wrap: anywhere;
+  letter-spacing: -0.25px;
 }
 header,
 nav,
@@ -18,86 +26,264 @@ nav,
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  flex-wrap: wrap;
+}
+header {
+  font-weight: 750;
+  font-size: 22px;
+  letter-spacing: -0.8px;
+}
+.heart {
+  color: #fa335b;
 }
 button,
 input,
 textarea {
-  padding: 12px;
-  border-radius: 15px;
   min-height: 48px;
+  border-radius: 13px;
+  padding: 12px;
 }
 button {
+  color: var(--blue);
   background: var(--soft);
-  color: var(--ink);
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 600;
   cursor: pointer;
+}
+button:active {
+  opacity: 0.7;
+}
+header button {
+  background: none;
+  font-size: 16px;
+  padding-right: 0;
 }
 input,
 textarea {
-  border: 1px solid #8586ac;
+  border: 1px solid var(--muted);
   width: 100%;
-  margin: 5px 0 12px;
+  margin: 5px 0 14px;
 }
-h1,
-header {
-  font-weight: 760;
-  font-size: 28px;
-  letter-spacing: -1px;
+svg {
+  display: inline;
+  vertical-align: -0.18em;
+}
+small,
+.heading p {
+  color: var(--muted);
+  font-size: 15px;
+  display: block;
+}
+header + small {
+  margin-top: -5px;
+}
+.heading {
+  margin: 18px 0;
+  flex-wrap: nowrap;
+}
+.heading p:first-letter {
+  text-transform: uppercase;
+}
+h1 {
+  font-size: 34px;
+  font-weight: 750;
+  letter-spacing: -1.3px;
+  line-height: 1.2;
 }
 h2 {
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
-  margin: 14px 0;
+  letter-spacing: -0.55px;
+  margin: 15px 0 10px;
 }
-section {
+.ring {
+  display: grid;
+  place-content: center;
+  position: relative;
+  text-align: center;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: conic-gradient(#fa335b var(--amount), #ff466827 0);
+  isolation: isolate;
+  line-height: 1.17;
+}
+.ring:before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--paper);
+  z-index: -1;
+}
+.ring span {
+  font-size: 13px;
+  color: var(--muted);
+}
+section,
+.schedule {
   padding: 18px;
   background: var(--paper);
   margin: 12px 0;
-  border-radius: 22px;
-  box-shadow: 0 3px 14px #002d3010;
+  border-radius: 20px;
 }
-small {
-  display: block;
+.hero {
+  font-size: 17px;
+  color: var(--muted);
+}
+.hero b,
+.hero h2 svg {
+  color: var(--pink);
+}
+.hero span {
   font-size: 15px;
-  margin: 6px 0;
+  font-weight: 550;
+}
+.hero strong {
+  display: block;
+  color: light-dark(#141416, #fff);
+  font-size: 54px;
+  font-weight: 650;
+  letter-spacing: -2px;
+  line-height: 1.1;
+  margin: 8px 0;
+}
+.hero h2 {
+  margin: 0;
+  color: light-dark(#141416, #fff);
+}
+.hero button {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+}
+.schedule {
+  margin-top: 0;
+  padding: 0 16px;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  gap: 10px;
+  padding: 17px 0;
+  margin: 0;
+  border-radius: 0;
+  align-items: start;
+}
+.slot + .slot {
+  border-top: 1px solid var(--rule);
+}
+.slot time {
+  font-weight: 650;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.details {
+  min-width: 0;
+}
+.details p {
+  color: var(--muted);
+  font-size: 16px;
+}
+.details small {
+  margin-top: 4px;
+  font-weight: 550;
+}
+.late {
+  color: #a44900;
+}
+.ok {
+  color: #127448;
+}
+.slot button {
+  margin-top: 10px;
+  background: #0665cf;
+  color: white;
+  width: 100%;
 }
 nav {
   position: fixed;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
+  width: min(700px, 100%);
   background: var(--paper);
-  width: min(720px, 100%);
-  box-shadow: 0 -4px 18px #00232012;
-  padding: 9px 4px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  padding: 6px 0 max(9px, env(safe-area-inset-bottom));
   gap: 0;
 }
 nav button {
   width: 20%;
+  padding: 7px 0;
   background: none;
-  font-size: clamp(12px, 3.5vw, 16px);
-  padding: 9px 0;
-}
-svg {
-  display: inline;
-  vertical-align: middle;
+  color: var(--muted);
+  font-size: clamp(12px, 3.55vw, 15px);
+  font-weight: 550;
 }
 nav svg {
   display: block;
   margin: auto auto 4px;
 }
 .active {
-  background: #4446ab;
-  color: white;
+  color: var(--blue);
+  font-weight: 700;
+}
+.active svg {
+  stroke-width: 2.6;
+}
+@media (min-width: 570px) {
+  .details {
+    position: relative;
+    padding-right: 205px;
+  }
+  .details button {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: auto;
+  }
+  .slot {
+    grid-template-columns: 90px 1fr;
+  }
+}
+@media (max-width: 370px) {
+  body {
+    padding-inline: 13px;
+  }
+  .hero {
+    padding: 15px;
+  }
+  .hero b {
+    font-size: 16px;
+  }
+  .heading p {
+    font-size: 14px;
+  }
+  h1 {
+    font-size: 29px;
+  }
+  .slot {
+    gap: 4px;
+  }
 }
 @media (prefers-color-scheme: dark) {
   body {
-    --paper: #242642;
-    --soft: #32345b;
-    --ink: #d7dbff;
-    background: #151729;
-    color: #f7f6ff;
     color-scheme: dark;
+    --paper: #1c1c1e;
+    --blue: #78baff;
+    --soft: #152d48;
+    --pink: #ff7690;
+    --muted: #bebec6;
+    --rule: #424247;
+    background: #000;
+    color: white;
+  }
+  .late {
+    color: #ffb36a;
+  }
+  .ok {
+    color: #68dd98;
   }
 }
 @media print {
@@ -107,171 +293,5 @@ nav svg {
   }
   section {
     break-inside: avoid;
-  }
-}
-header button {
-  background: transparent;
-  text-decoration: underline;
-}
-header + small {
-  margin: 0;
-  font-size: 14px;
-}
-.heading {
-  margin: 20px 0;
-}
-.heading p {
-  font-size: 16px;
-  text-transform: capitalize;
-  color: var(--ink);
-}
-.ring {
-  display: grid;
-  place-content: center;
-  position: relative;
-  text-align: center;
-  flex: none;
-  width: 86px;
-  height: 86px;
-  border-radius: 50%;
-  background: conic-gradient(#7674ef var(--amount), #babbe04a 0);
-  isolation: isolate;
-  line-height: 1.2;
-}
-.ring:before {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  background: var(--paper);
-  z-index: -1;
-}
-.ring span {
-  font-size: 13px;
-}
-.hero {
-  background:
-    linear-gradient(90deg, #282962 10%, #282962ea 36%, transparent 86%),
-    url(/tramonto.svg) right center/auto 100% no-repeat,
-    #282962;
-  color: white;
-  padding: 22px;
-  box-shadow: 0 10px 24px #31276526;
-}
-.hero strong {
-  display: block;
-  font-size: 54px;
-  line-height: 1.2;
-  margin: 5px 0;
-  letter-spacing: -2px;
-}
-.hero .line {
-  flex-wrap: wrap;
-  font-size: 16px;
-  font-weight: 650;
-}
-.hero span,
-.late {
-  background: #ffe0c5;
-  color: #793911;
-}
-.hero span,
-.slot small {
-  border-radius: 24px;
-  padding: 4px 10px;
-  font-size: 14px;
-  width: fit-content;
-}
-.hero h2,
-.hero p {
-  margin: 0;
-  text-shadow: 0 1px 5px #171740;
-}
-.hero button {
-  display: block;
-  background: white;
-  color: #292d70;
-  margin-top: 16px;
-  padding: 10px 20px;
-}
-.zone {
-  float: right;
-  margin-top: -40px;
-}
-.hero + h2 {
-  margin-top: 24px;
-}
-.slot {
-  display: grid;
-  grid-template-columns: 66px 1fr;
-  padding: 16px 12px;
-  gap: 8px;
-  align-items: start;
-}
-.slot time {
-  font-weight: bold;
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.details {
-  border-left: 2px solid #ccccee;
-  padding-left: 17px;
-  position: relative;
-  min-width: 0;
-}
-.details:before {
-  content: "";
-  position: absolute;
-  top: 7px;
-  left: -7px;
-  width: 12px;
-  height: 12px;
-  background: #7878d9;
-  border-radius: 50%;
-}
-.details p {
-  font-size: 16px;
-}
-.slot small:not(.late) {
-  background: var(--soft);
-  color: var(--ink);
-}
-.slot button {
-  margin-top: 6px;
-  background: #4446ab;
-  color: white;
-}
-nav {
-  border-radius: 22px 22px 0 0;
-}
-@media (min-width: 580px) {
-  .slot {
-    grid-template-columns: 85px 1fr;
-    padding: 20px;
-  }
-  .details {
-    padding-right: 195px;
-  }
-  .details button {
-    position: absolute;
-    right: 0;
-    top: 10px;
-  }
-  .hero {
-    padding: 30px;
-  }
-}
-@media (max-width: 370px) {
-  h1 {
-    font-size: 23px;
-  }
-  .hero {
-    padding: 15px;
-  }
-  .hero .line {
-    font-size: 14px;
-  }
-  .slot button {
-    font-size: 16px;
   }
 }

@@ -8,7 +8,8 @@ import {
   Users,
   Volume2,
   Check,
-  Plus,
+  Heart,
+  Clock3,
   Bell,
 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
@@ -204,8 +205,7 @@ export default function App() {
     <>
       <header>
         <span>
-          <Plus className="bg-indigo-700 text-white rounded-lg" size={32} />{" "}
-          Terapia
+          <Heart className="heart" fill="currentColor" size={26} /> Terapia
         </span>
         {db ? (
           <button className="text-sm" onClick={() => db.auth.signOut()}>
@@ -234,7 +234,7 @@ export default function App() {
               month: "long",
             })}
           </p>
-          <h1>{tab ? tabs[tab] : "La tua giornata"}</h1>
+          <h1>{tab ? tabs[tab] : "Riepilogo"}</h1>
         </div>
         {(tab < 2 || tab === 4) && (
           <div
@@ -252,7 +252,9 @@ export default function App() {
         <>
           {!tab && !next && (
             <section className="hero">
-              <b>Riepilogo di oggi</b>
+              <b>
+                <Pill size={22} /> Oggi
+              </b>
               <strong>{items.length - done}</strong>
               <p>
                 {!items.length
@@ -268,7 +270,9 @@ export default function App() {
           {!tab && next && (
             <section className="hero">
               <div className="line">
-                Prossimo orario
+                <b>
+                  <Clock3 size={21} /> Prossimo orario
+                </b>
                 <span>
                   {wait
                     ? "Tra " +
@@ -278,7 +282,9 @@ export default function App() {
                 </span>
               </div>
               <strong className="text-5xl block my-3">{next.time}</strong>
-              <h2>{next.name}</h2>
+              <h2>
+                <Pill size={22} /> {next.name}
+              </h2>
               {next.dose}
               <button
                 onClick={() => {
@@ -309,9 +315,13 @@ export default function App() {
               <Bell /> Attiva avvisi
             </button>
           )}
-          <h2>Orari di oggi</h2>
-          <small className="zone">Ora italiana</small>
-          {agenda.length ? agenda : "Nessun orario configurato."}
+          <div className="line">
+            <h2>Orari di oggi</h2>
+            <small>Ora italiana</small>
+          </div>
+          <div className="schedule">
+            {agenda.length ? agenda : "Nessun orario configurato."}
+          </div>
           {tab === 1 && (
             <>
               <h2>Storico · {Object.keys(logs).length} conferme</h2>
