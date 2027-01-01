@@ -1,3 +1,4 @@
+export const viewport = { themeColor: "#f2f2f7" };
 import "./style.css";
 export const metadata = {
   title: "Terapia",

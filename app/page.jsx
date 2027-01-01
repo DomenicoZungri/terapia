@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import {
+  Sun,
+  Moon,
   House,
   CalendarDays,
   Pill,
@@ -33,6 +35,50 @@ const demo = {
   notes: {},
 };
 export default function App() {
+  const [dark, setDark] = useState(false);
+  function applyTheme(night) {
+    document.documentElement.dataset.theme = night ? "dark" : "light";
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", night ? "#000000" : "#f2f2f7");
+    setDark(night);
+  }
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    let stored;
+    try {
+      stored = localStorage.getItem("terapia-theme");
+    } catch {}
+    applyTheme(stored ? stored === "dark" : media.matches);
+    function follow() {
+      if (!document.documentElement.dataset.manual) applyTheme(media.matches);
+    }
+    if (stored) document.documentElement.dataset.manual = "yes";
+    media.addEventListener("change", follow);
+    return () => media.removeEventListener("change", follow);
+  }, []);
+  const toggle = (
+    <button
+      className="theme"
+      onClick={() => {
+        document.documentElement.dataset.manual = "yes";
+        applyTheme(!dark);
+        try {
+          localStorage.setItem("terapia-theme", dark ? "light" : "dark");
+        } catch {}
+      }}
+    >
+      {dark ? (
+        <>
+          <Sun size={20} /> Giorno
+        </>
+      ) : (
+        <>
+          <Moon size={20} /> Notte
+        </>
+      )}
+    </button>
+  );
   const [tab, T] = useState(0),
     [user, U] = useState(null),
     [row, R] = useState(null),
@@ -94,6 +140,20 @@ export default function App() {
     R(res.data);
     return true;
   }
+  async function disablePush() {
+    if (
+      !confirm(
+        "Disattivare gli avvisi per questo profilo su tutti i dispositivi?",
+      )
+    )
+      return;
+    const { error } = await db.from("devices").delete().eq("id", user.id);
+    alert(
+      error
+        ? "Operazione non riuscita. Riprova."
+        : "Avvisi disattivati per il profilo.",
+    );
+  }
   async function push() {
     try {
       if ((await Notification.requestPermission()) !== "granted") throw Error();
@@ -117,7 +177,10 @@ export default function App() {
   if (!row)
     return (
       <section>
-        <h1>Terapia</h1>
+        <div className="line">
+          <h1>Terapia</h1>
+          {toggle}
+        </div>
         {user ? (
           <button onClick={() => db.auth.signOut()}>Esci</button>
         ) : (
@@ -207,6 +270,7 @@ export default function App() {
         <span>
           <Heart className="heart" fill="currentColor" size={26} /> Terapia
         </span>
+        {toggle}
         {db ? (
           <button className="text-sm" onClick={() => db.auth.signOut()}>
             Esci
@@ -301,6 +365,14 @@ export default function App() {
               </button>
             </section>
           )}
+          {tab === 4 && (!db || !vapid) && (
+            <section>
+              <b>
+                <Bell /> Avvisi non configurati
+              </b>
+              <p>Le notifiche sul telefono non sono attive.</p>
+            </section>
+          )}
           {tab === 4 && (
             <section>
               {db
@@ -311,9 +383,16 @@ export default function App() {
             </section>
           )}
           {db && vapid && tab === 4 && (
-            <button onClick={push}>
-              <Bell /> Attiva avvisi
-            </button>
+            <section>
+              <p>
+                Un telefono per profilo. Gli avvisi possono arrivare in ritardo.
+                Mantieni anche le sveglie del telefono.
+              </p>
+              <button onClick={push}>
+                <Bell /> Attiva avvisi
+              </button>{" "}
+              <button onClick={disablePush}>Disattiva avvisi</button>
+            </section>
           )}
           <div className="line">
             <h2>Orari di oggi</h2>
