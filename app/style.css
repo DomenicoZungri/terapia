@@ -140,7 +140,7 @@ section,
   font-size: 15px;
   font-weight: 550;
 }
-.hero strong {
+.hero > strong {
   display: block;
   color: light-dark(#141416, #fff);
   font-size: 54px;
@@ -392,10 +392,18 @@ html[data-theme="light"] {
   color: #145cac;
   background: #dcecff;
 }
+.illustrated {
+  flex-direction: column-reverse;
+  align-items: stretch;
+}
+.drugLabel strong {
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
 .medicine button.pack {
-  background: var(--soft);
-  width: 100px;
-  height: 92px;
+  background: white;
+  width: 100%;
+  height: auto;
   margin: 0;
   padding: 0;
   position: relative;
@@ -406,16 +414,48 @@ html[data-theme="light"] {
 }
 .pack img {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: min(42vh, 350px);
   object-fit: contain;
 }
-.pack svg {
-  background: white;
-  color: #174e94;
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  border-radius: 6px;
+.pack span {
+  display: block;
+  background: var(--soft);
+  color: var(--blue);
+  font-size: 16px;
+  padding: 8px;
+}
+.medicine dialog {
+  width: min(98vw, 960px);
+  max-width: 98vw;
+  padding: 12px;
+}
+.photoView {
+  overflow: auto;
+  max-height: 62dvh;
+}
+.photoView img {
+  width: 100%;
+  height: auto;
+}
+.zoomed img {
+  width: 200%;
+  max-width: none;
+  max-height: none;
+}
+.details:has(.pack) {
+  padding-right: 0;
+}
+.details:has(.pack) button:not(.pack) {
+  position: static;
+}
+@media print {
+  .pack {
+    display: block;
+  }
+  .pack span {
+    display: none;
+  }
 }
 .camera {
   font-size: 15px;

@@ -484,52 +484,6 @@ export default function App() {
           </p>
         </section>
       )}
-      {draft?.groups && tab !== 3 && tab !== 4 && (
-        <>
-          <section className="draft">
-            <b>Prescrizione del {draft.date} · Bozza</b>
-            <p>
-              Da verificare con il medico prima dell’uso. Queste voci non
-              generano avvisi né conferme.
-            </p>
-            {tab !== 2 && tab !== 1 && !(viewer && !tab && !items.length) && (
-              <button
-                onClick={() => {
-                  T(2);
-                  scrollTo(0, 0);
-                }}
-              >
-                Vedi prescrizione
-              </button>
-            )}
-          </section>
-          {(tab === 1 || tab === 2 || (viewer && !tab && !items.length)) && (
-            <article>
-              {draft.groups.map((group, groupIndex) => (
-                <div key={group.title}>
-                  <h2>{group.title}</h2>
-                  <section className="draftList">
-                    {group.rows.map(([label, title, detail], index) => (
-                      <div key={index}>
-                        <small>{label}</small>
-                        {groupIndex < 3 ? (
-                          medicine(title, detail)
-                        ) : (
-                          <b>{title}</b>
-                        )}
-                        <p>{detail}</p>
-                      </div>
-                    ))}
-                  </section>
-                </div>
-              ))}
-              {!viewer && (
-                <button onClick={() => print()}>Stampa bozza / PDF</button>
-              )}
-            </article>
-          )}
-        </>
-      )}
       {(tab < 2 || tab === 4) && (
         <>
           {!tab && !next && (!draft || items.length > 0) && (
@@ -651,6 +605,40 @@ export default function App() {
               <button onClick={() => print()}>Stampa / PDF</button>
             </>
           )}
+        </>
+      )}
+      {draft?.groups && tab !== 3 && tab !== 4 && (
+        <>
+          <section className="draft">
+            <b>Prescrizione del {draft.date} · Bozza</b>
+            <p>
+              Da verificare con il medico prima dell’uso. Queste voci non
+              generano avvisi né conferme.
+            </p>
+          </section>
+          <article>
+            {draft.groups.map((group, groupIndex) => (
+              <div key={group.title}>
+                <h2>{group.title}</h2>
+                <section className="draftList">
+                  {group.rows.map(([label, title, detail], index) => (
+                    <div key={index}>
+                      <small>{label}</small>
+                      {groupIndex < 3 ? (
+                        medicine(title, detail)
+                      ) : (
+                        <b>{title}</b>
+                      )}
+                      <p>{detail}</p>
+                    </div>
+                  ))}
+                </section>
+              </div>
+            ))}
+            {!viewer && (
+              <button onClick={() => print()}>Stampa bozza / PDF</button>
+            )}
+          </article>
         </>
       )}
       {tab === 2 && (

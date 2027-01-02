@@ -4,7 +4,7 @@ import { Camera, Droplets, Package, Tablets, ZoomIn } from "lucide-react";
 async function compress(file) {
   const img = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
-  const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
   canvas.width = Math.round(img.width * scale);
   canvas.height = Math.round(img.height * scale);
   canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -27,8 +27,10 @@ export default function Medicine({
 }) {
   const [photo, setPhoto] = useState(null),
     [preview, P] = useState(null),
+    [zoom, Z] = useState(false),
     [pending, B] = useState(false);
-  const file = useRef(),
+  const camera = useRef(),
+    file = useRef(),
     dialog = useRef();
   useEffect(() => {
     let active = true;
@@ -46,6 +48,17 @@ export default function Medicine({
   const drops = /gocce/i.test(dose),
     tablets = /compress/i.test(dose);
   const Icon = drops ? Droplets : tablets ? Tablets : Package;
+  const pick = async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      P(await compress(f));
+      dialog.current.showModal();
+    } catch {
+      alert("Immagine non leggibile. Prova con una foto JPEG.");
+    }
+  };
   async function change(value) {
     B(true);
     try {
@@ -59,7 +72,7 @@ export default function Medicine({
   }
   return (
     <div className="medicine">
-      <div className="drugLabel">
+      <div className={src ? "drugLabel illustrated" : "drugLabel"}>
         {src ? (
           <button
             className="pack"
@@ -67,7 +80,9 @@ export default function Medicine({
             onClick={() => dialog.current.showModal()}
           >
             <img src={src} alt={name} />
-            <ZoomIn size={20} />
+            <span>
+              <ZoomIn size={19} /> Ingrandisci
+            </span>
           </button>
         ) : (
           <span
@@ -87,20 +102,21 @@ export default function Medicine({
             ref={file}
             type="file"
             accept="image/*"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (!f) return;
-              try {
-                P(await compress(f));
-                dialog.current.showModal();
-              } catch {
-                alert("Immagine non leggibile. Prova con una foto JPEG.");
-              }
-            }}
+            onChange={pick}
           />
+          <input
+            type="file"
+            hidden
+            ref={camera}
+            accept="image/*"
+            capture="environment"
+            onChange={pick}
+          />
+          <button className="camera" onClick={() => camera.current.click()}>
+            <Camera size={20} /> Scatta foto
+          </button>
           <button className="camera" onClick={() => file.current.click()}>
-            <Camera size={19} /> {refId ? "Cambia foto" : "Aggiungi foto"}
+            Scegli dalla galleria
           </button>
           {refId && (
             <button
@@ -115,9 +131,24 @@ export default function Medicine({
           )}
         </>
       )}
-      <dialog ref={dialog} onClose={() => P(null)}>
+      <dialog
+        ref={dialog}
+        onClose={() => {
+          P(null);
+          Z(false);
+        }}
+      >
         <h2>{name}</h2>
-        {(preview || src) && <img src={preview || src} alt={name} />}
+        {(preview || src) && (
+          <>
+            <div className={zoom ? "photoView zoomed" : "photoView"}>
+              <img src={preview || src} alt={name} />
+            </div>
+            <button onClick={() => Z(!zoom)}>
+              {zoom ? "Riduci" : "Zoom 2×"}
+            </button>
+          </>
+        )}
         {preview && (
           <>
             <p>
