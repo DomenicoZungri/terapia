@@ -87,7 +87,8 @@ export default function Devices({ db }) {
           <h2>{link.name}</h2>
           <p>
             Copia o condividi ora il link. Per sicurezza non verrà mostrato di
-            nuovo.
+            nuovo. Su iPad, copia il link dal messaggio e scegli «Incolla link e
+            apri» in Terapia dalla Home.
           </p>
           <input
             aria-label="Link privato"

@@ -101,6 +101,30 @@ export default function App() {
     [busy, B] = useState(false);
   const [phone, setPhone] = useState(null);
   const storage = "terapia-phone";
+  const [manual, showManual] = useState(false);
+  const [hint, setHint] = useState("");
+  function connectInvite(value) {
+    const link = value.trim();
+    const prefix = location.origin + "/#agenda=";
+    const token = link.slice(prefix.length);
+    if (!link.startsWith(prefix) || !/^[a-f0-9]{64}$/.test(token)) {
+      showManual(true);
+      setHint("Copia il link completo dal messaggio di invito e riprova.");
+      return;
+    }
+    try {
+      localStorage.setItem(storage, token);
+    } catch {
+      setHint(
+        "Impossibile salvare il link. Controlla le impostazioni di archiviazione.",
+      );
+      return;
+    }
+    setHint("");
+    showManual(false);
+    E("");
+    setPhone(token);
+  }
   async function forget() {
     if (row?.paired) {
       const { error } = await db.rpc("phone_agenda", {
@@ -305,9 +329,56 @@ export default function App() {
         ) : (
           <>
             {!user && (
-              <p>
-                Per vedere la terapia apri il link ricevuto da un familiare.
-              </p>
+              <div>
+                <h2>Apri la terapia</h2>
+                <p>
+                  Copia il link dal messaggio del familiare, poi torna qui.
+                  Basta una volta su questo dispositivo.
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      connectInvite(await navigator.clipboard.readText());
+                    } catch {
+                      showManual(true);
+                      setHint("Tieni premuto nel campo e scegli Incolla.");
+                    }
+                  }}
+                >
+                  Incolla link e apri
+                </button>
+                <details
+                  open={manual}
+                  onToggle={(e) => showManual(e.currentTarget.open)}
+                >
+                  <summary style={{ paddingBlock: 14 }}>
+                    Inserisci il link manualmente
+                  </summary>
+                  <label>
+                    Link di invito
+                    <input
+                      type="url"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="Incolla qui il link"
+                      id="invite-link"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      connectInvite(
+                        document.getElementById("invite-link").value,
+                      )
+                    }
+                  >
+                    Apri terapia
+                  </button>
+                </details>
+                <p role="status">{hint}</p>
+              </div>
             )}
             {user ? (
               <button onClick={() => db.auth.signOut()}>Esci</button>
