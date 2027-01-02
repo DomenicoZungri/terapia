@@ -95,7 +95,6 @@ export default function Medicine({
         )}
         <strong>{name}</strong>
       </div>
-      {src && source && <small>Foto indicativa · {source}</small>}
       {refId && !src && <small>Foto non disponibile al momento</small>}
       {editor && (
         <>
