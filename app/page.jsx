@@ -389,6 +389,7 @@ export default function App() {
         name={name}
         dose={dose}
         refId={row.data.photos?.[name]}
+        source={row.data.webPhotos?.[row.data.photos?.[name]]}
         secret={row.paired ? phone : null}
         db={db}
         editor={!!db && !viewer && tab === 2}

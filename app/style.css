@@ -507,3 +507,55 @@ body:has(.simple) .draftList p {
   flex: 1;
   min-width: 0;
 }
+.medicine button.pack {
+  width: calc(100% + 32px);
+  margin-inline: -16px;
+  border-radius: 4px;
+}
+.pack img {
+  max-height: 68dvh;
+}
+.medicine dialog.fullPhoto[open] {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: env(safe-area-inset-top) 0 max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  text-align: center;
+}
+.fullPhoto h2,
+.fullPhoto small,
+.fullPhoto .photoView {
+  grid-column: 1/-1;
+}
+.fullPhoto small {
+  margin-bottom: 8px;
+}
+.fullPhoto .photoView {
+  grid-row: 3;
+  max-height: none;
+  align-content: safe center;
+}
+.fullPhoto .photoView:not(.zoomed) img {
+  max-height: 100%;
+}
+.medicine dialog.fullPhoto button {
+  grid-row: 4;
+  margin: 8px;
+  min-height: 54px;
+  font-size: 19px;
+}
+@media (min-width: 570px) {
+  .slot:has(.pack) {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  body:has(.pack) {
+    padding-inline: 8px;
+  }
+}

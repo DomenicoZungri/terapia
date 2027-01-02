@@ -20,6 +20,7 @@ export default function Medicine({
   name,
   dose,
   refId,
+  source,
   secret,
   db,
   editor,
@@ -94,6 +95,7 @@ export default function Medicine({
         )}
         <strong>{name}</strong>
       </div>
+      {src && source && <small>Foto indicativa · {source}</small>}
       {refId && !src && <small>Foto non disponibile al momento</small>}
       {editor && (
         <>
@@ -132,6 +134,7 @@ export default function Medicine({
         </>
       )}
       <dialog
+        className={preview ? "" : "fullPhoto"}
         ref={dialog}
         onClose={() => {
           P(null);
@@ -139,6 +142,7 @@ export default function Medicine({
         }}
       >
         <h2>{name}</h2>
+        {!preview && source && <small>Foto indicativa · {source}</small>}
         {(preview || src) && (
           <>
             <div className={zoom ? "photoView zoomed" : "photoView"}>
