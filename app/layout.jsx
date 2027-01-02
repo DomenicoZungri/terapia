@@ -3,7 +3,7 @@ import "./style.css";
 export const metadata = {
   title: "Terapia",
   manifest: "/manifest.webmanifest",
-  icons: { apple: "/terapia-180.png" },
+  icons: { apple: "/capsula-180.png" },
   robots: { index: false },
 };
 export default function Layout({ children }) {
