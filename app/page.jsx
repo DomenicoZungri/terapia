@@ -1,4 +1,5 @@
 "use client";
+import Diary from "./Diary";
 import Devices from "./Devices";
 import Medicine from "./Medicine";
 import { useEffect, useState } from "react";
@@ -89,6 +90,7 @@ export default function App() {
       )}
     </button>
   );
+  const [pendingNote, setPendingNote] = useState(false);
   const [vapid, setVapid] = useState(defaultKey);
   const [tab, T] = useState(0),
     [user, U] = useState(null),
@@ -121,6 +123,8 @@ export default function App() {
       const { data, error } = await db.rpc("phone_agenda", { secret: phone });
       if (!active) return;
       if (error || !data) {
+        if (error && (document.hidden || pendingNote)) return;
+        setPendingNote(false);
         R(null);
         E(
           error
@@ -133,10 +137,10 @@ export default function App() {
       setVapid(data.key);
       if (!document.hidden) R({ ...data, paired: true });
     }
-    read();
+    if (!pendingNote) read();
     const timer = setInterval(read, 10000);
     function resume() {
-      if (document.hidden) R(null);
+      if (document.hidden) return;
       else read();
     }
     document.addEventListener("visibilitychange", resume);
@@ -145,7 +149,7 @@ export default function App() {
       active = false;
       clearInterval(timer);
     };
-  }, [phone, user]);
+  }, [phone, user, pendingNote]);
   useEffect(() => {
     let timer;
     function tick() {
@@ -450,7 +454,7 @@ export default function App() {
       <small>
         {db
           ? viewer
-            ? "Paziente · sola lettura"
+            ? "Paziente · terapia in sola lettura"
             : "Familiare · gestione terapia"
           : "Demo · Dati di esempio"}
       </small>
@@ -749,7 +753,17 @@ export default function App() {
           )}
         </>
       )}
-      {tab === 3 && (
+      {tab === 3 && db && viewer && (
+        <Diary
+          key={today}
+          db={db}
+          day={today}
+          patient
+          secret={row.paired ? phone : null}
+          onPending={setPendingNote}
+        />
+      )}
+      {tab === 3 && !viewer && (
         <section>
           <label>
             Data
@@ -760,6 +774,17 @@ export default function App() {
               onChange={(e) => D(e.target.value)}
             />
           </label>
+          {db && (
+            <Diary
+              key={selected}
+              db={db}
+              day={selected}
+              patient={false}
+              secret={null}
+              onPending={setPendingNote}
+            />
+          )}
+          <h2>Note dei familiari</h2>
           <form
             key={selected}
             onSubmit={async (e) => {
@@ -789,13 +814,22 @@ export default function App() {
       )}
       <nav className={viewer ? "simple" : ""}>
         {tabs.map((t, i) => {
-          if (viewer && (i === 1 || i === 3)) return null;
+          if (viewer && i === 1) return null;
           const Icon = viewer && i === 4 ? Bell : icons[i];
           return (
             <button
               key={t}
               className={tab === i ? "active" : ""}
               onClick={() => {
+                if (pendingNote && i !== 3) {
+                  if (
+                    !confirm(
+                      "Il diario non è ancora salvato. Uscire e rischiare di perdere le modifiche?",
+                    )
+                  )
+                    return;
+                  setPendingNote(false);
+                }
                 T(i);
                 scrollTo(0, 0);
               }}

@@ -1,0 +1,21 @@
+begin;
+do $$declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); d date:=(now() at time zone 'Europe/Rome')::date; t text:=repeat('1',64);begin
+insert into auth.users(id) values(a),(b),(c);
+insert into public.plans(owner,viewer,family2) values(a,b,c);
+insert into terapia_private.phones(owner,digest) values(a,left(encode(sha256(convert_to(t,'UTF8')),'hex'),24));
+set local role anon;
+perform public.patient_diary(d,t,'walk','Bene');
+perform public.patient_diary(d,t,'text','test');
+if not (public.patient_diary(d,t,'text','other')->>'conflict')::boolean then raise exception 'conflict';end if;
+begin perform public.patient_diary(d-1,t); raise exception 'history';exception when insufficient_privilege then null;end;
+begin perform public.patient_diary(d,'bad');raise exception 'unauthorized';exception when insufficient_privilege then null;end;
+begin perform public.patient_diary(d,t,'plan','x');raise exception 'bad';exception when others then if sqlerrm<>'invalid answer' then raise;end if;end;
+reset role;set local role authenticated;
+perform set_config('request.jwt.claim.sub',b::text,true);
+if public.patient_diary(d)#>>'{answers,text}' is distinct from 'test' then raise exception 'read';end if;
+begin perform public.patient_diary(d,null,'text','other','test');raise exception 'overwrite';exception when insufficient_privilege then null;end;
+perform set_config('request.jwt.claim.sub',c::text,true);
+if public.patient_diary(d)#>>'{answers,walk}' is distinct from 'Bene' then raise exception 'read2';end if;
+perform set_config('request.jwt.claim.sub',a::text,true);
+update public.plans set version=7 where owner=a;if found then raise exception 'plan';end if;
+reset role;end$$;select 'ok' as tests;rollback;

@@ -15,7 +15,7 @@ Node 24. Esegui `npm ci`, poi `npm run dev`. Per produzione usa `npm run build` 
 
 ## Telefono del paziente
 
-Eseguire supabase/multiple_devices.sql dopo family.sql e notifications.sql, poi supabase/limit_link.sql. In Famiglia creare e condividere privatamente un link per ciascun telefono o tablet. Il link è una credenziale di lettura, valida fino alla revoca. Non pubblicarlo. Il browser lo salva localmente. Chiunque lo possieda può accedere ai dati visibili al paziente. Revocare i link smarriti. Solo i familiari registrano le assunzioni.
+Eseguire supabase/multiple_devices.sql dopo family.sql e notifications.sql, poi supabase/limit_link.sql. In Famiglia creare e condividere privatamente un link per ciascun telefono o tablet. Il link consente lettura della terapia e compilazione del diario odierno ed è una credenziale, valida fino alla revoca. Non pubblicarlo. Il browser lo salva localmente. Chiunque lo possieda può accedere ai dati visibili al paziente. Revocare i link smarriti. Solo i familiari registrano le assunzioni.
 
 ## Avvisi gestiti da Supabase
 
@@ -25,3 +25,6 @@ Su Android installa da Chrome. Su iPhone con iOS 16.4 o successivo usa Safari �
 
 ## Foto delle confezioni
 Eseguire supabase/photos.sql dopo family.sql sulle nuove installazioni. Da Farmaci i familiari possono aggiungere una foto verificata per ciascun nome completo di formulazione. Usare nomi distinti per farmaci con dosaggi o formulazioni differenti. Le icone sono indicative. Le immagini private vengono ridimensionate nel browser e caricate solo dopo conferma.
+
+## Diario
+Applicare supabase/diary.sql dopo multiple_devices.sql. Eseguire supabase/test_diary.sql per un controllo con rollback. Chi possiede il link paziente può leggere e aggiornare le risposte della sola giornata italiana corrente. I familiari leggono lo storico e gestiscono a parte le proprie note. Il diario aperto si aggiorna ogni 12 secondi con rete disponibile. Il servizio di dettatura del browser può elaborare la voce online. L'app salva solo il testo.
