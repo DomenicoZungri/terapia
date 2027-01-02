@@ -357,3 +357,15 @@ html[data-theme="light"] {
     break-after: avoid;
   }
 }
+.patient {
+  width: 100%;
+  margin: 22px 0;
+  background: #0665cf;
+  color: white;
+}
+.pairCode {
+  font: 700 22px/1.7 monospace;
+  text-align: center;
+  background: var(--soft);
+  padding: 10px;
+}

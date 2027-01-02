@@ -95,14 +95,109 @@ export default function App() {
     [error, E] = useState(""),
     [day, D] = useState(""),
     [busy, B] = useState(false);
+  const [phone, setPhone] = useState(null),
+    [code, setCode] = useState("");
+  const storage = "terapia-phone";
+  function pair() {
+    try {
+      const token = Array.from(
+        crypto.getRandomValues(new Uint8Array(32)),
+        (x) => x.toString(16).padStart(2, "0"),
+      ).join("");
+      localStorage.setItem(storage, token);
+      setPhone(token);
+    } catch {
+      E("Consenti il salvataggio dei dati sul telefono.");
+    }
+  }
+  function forget() {
+    localStorage.removeItem(storage);
+    setPhone(null);
+    setCode("");
+    R(null);
+    E("");
+    T(0);
+  }
+  async function approve(value) {
+    const normalized =
+      value === null ? null : value.trim().toLowerCase().replace(/\s/g, "");
+    if (value !== null && !/^[a-f0-9]{24}$/.test(normalized))
+      return alert("Controlla i 6 gruppi di 4 caratteri.");
+    if (
+      !confirm(
+        value === null
+          ? "Revocare l’accesso rapido del paziente?"
+          : "Autorizzare il telefono del paziente a leggere terapia, storico e diario? L’eventuale abbinamento precedente e i suoi avvisi verranno disattivati.",
+      )
+    )
+      return;
+    const { error } = await db.rpc("link_phone", { code: normalized });
+    alert(
+      error
+        ? "Operazione non riuscita."
+        : value === null
+          ? "Accesso revocato."
+          : "Telefono collegato. Attiva gli avvisi dal telefono del paziente.",
+    );
+  }
+  useEffect(() => {
+    if (!phone || user) return;
+    let active = true;
+    crypto.subtle
+      .digest("SHA-256", new TextEncoder().encode(phone))
+      .then((buf) => {
+        if (active)
+          setCode(
+            Array.from(new Uint8Array(buf).slice(0, 12), (x) =>
+              x.toString(16).padStart(2, "0"),
+            )
+              .join("")
+              .match(/.{4}/g)
+              .join(" ")
+              .toUpperCase(),
+          );
+      });
+    async function read() {
+      const { data, error } = await db.rpc("phone_agenda", { secret: phone });
+      if (!active) return;
+      if (error || !data) {
+        R(null);
+        E(
+          error
+            ? "Connessione non disponibile. Riprovo automaticamente."
+            : "In attesa di autorizzazione.",
+        );
+        return;
+      }
+      E("");
+      setVapid(data.key);
+      if (!document.hidden) R({ ...data, paired: true });
+    }
+    read();
+    const timer = setInterval(read, 10000);
+    function resume() {
+      if (document.hidden) R(null);
+      else read();
+    }
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", resume);
+      active = false;
+      clearInterval(timer);
+    };
+  }, [phone, user]);
   useEffect(() => {
     N(new Date());
     const timer = setInterval(() => N(new Date()), 10000);
     navigator.serviceWorker?.register("/sw.js");
     if (!db) R({ data: demo });
+    else
+      try {
+        setPhone(localStorage.getItem(storage));
+      } catch {}
     const auth = db?.auth.onAuthStateChange((_, s) => {
       U(s?.user || null);
-      if (!s) R(null);
+      if (!s && !localStorage.getItem(storage)) R(null);
     });
     return () => {
       clearInterval(timer);
@@ -174,7 +269,9 @@ export default function App() {
       )
     )
       return;
-    const { error } = await db.from("devices").delete().eq("id", user.id);
+    const { error } = row.paired
+      ? await db.rpc("phone_agenda", { secret: phone, action: "unsubscribe" })
+      : await db.from("devices").delete().eq("id", user.id);
     alert(
       error
         ? "Operazione non riuscita. Riprova."
@@ -195,9 +292,15 @@ export default function App() {
         userVisibleOnly: true,
         applicationServerKey: subscriptionKey,
       });
-      const { error } = await db
-        .from("devices")
-        .upsert({ id: user.id, subscription: sub.toJSON() });
+      const { error } = row.paired
+        ? await db.rpc("phone_agenda", {
+            secret: phone,
+            action: "subscribe",
+            payload: sub.toJSON(),
+          })
+        : await db
+            .from("devices")
+            .upsert({ id: user.id, subscription: sub.toJSON() });
       if (error) throw error;
       alert("Dispositivo registrato. Verifica gli avvisi con una prova.");
     } catch {
@@ -206,10 +309,14 @@ export default function App() {
       );
     }
   }
-  if (!now) return <p>Apertura di Terapia…</p>;
+  if (!now || (phone && !user && !row && !error))
+    return <p>Apertura di Terapia…</p>;
   if (
     !row ||
-    (db && (!user || (user.id !== row.owner && user.id !== row.viewer)))
+    (db &&
+      (row.paired
+        ? !phone || user
+        : !user || ![row.owner, row.viewer, row.family2].includes(user.id)))
   )
     return (
       <section>
@@ -217,38 +324,62 @@ export default function App() {
           <h1>Terapia</h1>
           {toggle}
         </div>
-        {user ? (
-          <button onClick={() => db.auth.signOut()}>Esci</button>
+        {!user && phone ? (
+          <>
+            <h2>Telefono del paziente</h2>
+            {code && (
+              <>
+                <p>
+                  Un familiare può autorizzare questo dispositivo da Famiglia →
+                  Collega telefono.
+                </p>
+                <section className="pairCode">{code}</section>
+                <button onClick={forget}>Annulla abbinamento</button>
+              </>
+            )}
+          </>
         ) : (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const { error } = await db.auth.signInWithPassword(
-                Object.fromEntries(new FormData(e.target)),
-              );
-              E(error ? "Accesso non riuscito" : "");
-            }}
-          >
-            <label>
-              Email
-              <input
-                type="email"
-                autoComplete="username"
-                name="email"
-                required
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                name="password"
-                required
-              />
-            </label>
-            <button>Accedi</button>
-          </form>
+          <>
+            {!user && (
+              <button className="patient" onClick={pair}>
+                Collega telefono paziente
+              </button>
+            )}
+            {user ? (
+              <button onClick={() => db.auth.signOut()}>Esci</button>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const { error } = await db.auth.signInWithPassword(
+                    Object.fromEntries(new FormData(e.target)),
+                  );
+                  E(error ? "Accesso non riuscito" : "");
+                }}
+              >
+                <h2>Accesso familiari</h2>
+                <label>
+                  Email
+                  <input
+                    type="email"
+                    autoComplete="username"
+                    name="email"
+                    required
+                  />
+                </label>
+                <label>
+                  Password
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    name="password"
+                    required
+                  />
+                </label>
+                <button>Accedi</button>
+              </form>
+            )}
+          </>
         )}
         <p role="status">{error}</p>
       </section>
@@ -256,7 +387,7 @@ export default function App() {
   const today = date(now),
     selected = day || today,
     time = clock(now),
-    viewer = db && user?.id !== row.owner;
+    viewer = !!db && (row.paired || user?.id === row.owner);
   const { plan, logs, notes, draft } = row.data;
   const items = plan
     .filter((p) => (!p.start || p.start <= today) && (!p.end || p.end >= today))
@@ -317,7 +448,7 @@ export default function App() {
           <Heart className="heart" fill="currentColor" size={26} /> Terapia
         </span>
         {toggle}
-        {db ? (
+        {row.paired ? null : db ? (
           <button className="text-sm" onClick={() => db.auth.signOut()}>
             Esci
           </button>
@@ -330,8 +461,8 @@ export default function App() {
       <small>
         {db
           ? viewer
-            ? "Familiare · sola lettura"
-            : "Profilo personale"
+            ? "Paziente · sola lettura"
+            : "Familiare · gestione terapia"
           : "Demo · Dati di esempio"}
       </small>
       <div className="line heading">
@@ -366,7 +497,7 @@ export default function App() {
               Da verificare con il medico prima dell’uso. Queste voci non
               generano avvisi né conferme.
             </p>
-            {tab !== 2 && tab !== 1 && (
+            {tab !== 2 && tab !== 1 && !(viewer && !tab && !items.length) && (
               <button
                 onClick={() => {
                   T(2);
@@ -377,7 +508,7 @@ export default function App() {
               </button>
             )}
           </section>
-          {(tab === 1 || tab === 2) && (
+          {(tab === 1 || tab === 2 || (viewer && !tab && !items.length)) && (
             <article>
               {draft.groups.map((group) => (
                 <div key={group.title}>
@@ -459,10 +590,53 @@ export default function App() {
               <p>Le notifiche sul telefono non sono attive.</p>
             </section>
           )}
+          {tab === 4 && db && !viewer && (
+            <section>
+              <h2>Collega telefono</h2>
+              <p>
+                Apri Terapia sul telefono del paziente e scegli “Collega
+                telefono paziente”. Inserisci qui solo il codice che vedi sul
+                suo schermo.
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  approve(e.target.pairing.value);
+                }}
+              >
+                <label>
+                  Codice del telefono
+                  <input
+                    name="pairing"
+                    autoComplete="off"
+                    spellCheck={false}
+                    required
+                  />
+                </label>
+                <button>Autorizza telefono</button>
+              </form>
+              <button onClick={() => approve(null)}>
+                Revoca accesso rapido
+              </button>
+            </section>
+          )}
+          {tab === 4 && row.paired && (
+            <section>
+              <button
+                onClick={() =>
+                  confirm(
+                    "Per riaprire l’agenda servirà un nuovo abbinamento. Continuare?",
+                  ) && forget()
+                }
+              >
+                Dimentica questo telefono
+              </button>
+            </section>
+          )}
           {tab === 4 && (
             <section>
               {db
-                ? "Aggiornamento ogni 15 secondi."
+                ? "Aggiornamento automatico."
                 : "Anteprima sullo stesso dispositivo."}{" "}
               Una conferma mancante va verificata con la persona. Evita di
               ripetere una dose nel dubbio.
