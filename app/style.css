@@ -559,3 +559,191 @@ body:has(.simple) .draftList p {
     padding-inline: 8px;
   }
 }
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.currentClock {
+  text-align: right;
+}
+.currentClock small {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.currentClock time,
+.doseTime,
+.hero > strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  line-height: 1.04;
+  font-weight: 720;
+}
+.currentClock time {
+  display: block;
+  font-size: clamp(44px, 13vw, 74px);
+}
+.timing {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--blue);
+  line-height: 1.25;
+}
+time.doseTime,
+.slot time.doseTime {
+  font-size: clamp(42px, 12vw, 62px);
+  color: var(--blue);
+  display: inline-block;
+}
+.timing .doseTime:not(:only-child) {
+  font-size: clamp(30px, 8vw, 40px);
+}
+.hero > strong {
+  font-size: clamp(58px, 16vw, 86px);
+  color: var(--blue);
+}
+.schedule .slot {
+  grid-template-columns: minmax(0, 1fr);
+}
+.prescription,
+.heading > div:first-child {
+  min-width: 0;
+}
+.heading .ring {
+  grid-column: 1/-1;
+  display: flex;
+  width: auto;
+  height: auto;
+  gap: 6px;
+  align-items: center;
+  justify-content: start;
+  padding-bottom: 10px;
+  font-size: 16px;
+  background: linear-gradient(to right, #fa335b var(--amount), #ff466827 0)
+    bottom/100% 5px no-repeat;
+  border-radius: 0;
+}
+.heading .ring::before {
+  display: none;
+}
+.heading .ring span {
+  font-size: 16px;
+}
+.draftList > div {
+  padding-block: 10px;
+}
+.draftList > div:first-child {
+  padding-top: 0;
+}
+.draftList > div:last-child {
+  padding-bottom: 0;
+}
+@media (min-width: 740px) {
+  body {
+    max-width: 1080px;
+    padding-inline: clamp(24px, 4vw, 48px);
+    font-size: 20px;
+  }
+  nav {
+    width: min(1080px, 100%);
+  }
+  nav button,
+  .simple button {
+    font-size: 18px;
+  }
+  h1 {
+    font-size: 42px;
+  }
+  h2,
+  .drugLabel strong {
+    font-size: 26px;
+  }
+  .heading p,
+  .currentClock small,
+  small {
+    font-size: 18px;
+  }
+  .draftList > div,
+  .schedule .slot {
+    display: grid;
+    grid-template-columns: minmax(0, 27fr) minmax(0, 73fr);
+    gap: 24px;
+    padding-block: 22px;
+  }
+  .timing {
+    font-size: 25px;
+    padding-top: 8px;
+  }
+  .prescription {
+    border-left: 1px solid var(--rule);
+    padding-left: 26px;
+  }
+  .details {
+    padding-right: 0;
+  }
+  .details button {
+    position: static;
+  }
+  .details p,
+  .draftList .prescription p,
+  body:has(.simple) .draftList .prescription p {
+    font-size: 21px;
+  }
+  .heading .ring {
+    grid-column: auto;
+    width: 94px;
+    height: 94px;
+    display: grid;
+    place-content: center;
+    gap: 0;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+    background: conic-gradient(#fa335b var(--amount), #ff466827 0);
+  }
+  .heading .ring::before {
+    display: block;
+  }
+  .heading:has(.ring) {
+    grid-template-columns: 1fr auto auto;
+    gap: 26px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  nav {
+    padding-block: 3px;
+  }
+  nav svg {
+    display: inline;
+    margin: 0 6px 0 0;
+  }
+  .heading {
+    margin-block: 6px;
+  }
+  .currentClock time {
+    font-size: 48px;
+  }
+  .fullPhoto h2 {
+    margin: 0;
+    font-size: 19px;
+  }
+  .medicine dialog.fullPhoto button {
+    margin: 3px;
+    min-height: 44px;
+    padding: 4px;
+  }
+}
+@media (max-width: 355px) {
+  .heading h1 {
+    font-size: 25px;
+  }
+  .currentClock time {
+    font-size: 40px;
+  }
+}
+@media print {
+  .currentClock {
+    display: none;
+  }
+}

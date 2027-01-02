@@ -147,8 +147,16 @@ export default function App() {
     };
   }, [phone, user]);
   useEffect(() => {
-    N(new Date());
-    const timer = setInterval(() => N(new Date()), 10000);
+    let timer;
+    function tick() {
+      clearTimeout(timer);
+      const current = new Date();
+      N(current);
+      timer = setTimeout(tick, 60000 - (current.getTime() % 60000) + 20);
+    }
+    tick();
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("pageshow", tick);
     navigator.serviceWorker?.register("/sw.js");
     if (!db) R({ data: demo });
     else
@@ -165,7 +173,9 @@ export default function App() {
       if (!s && !localStorage.getItem(storage)) R(null);
     });
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("pageshow", tick);
       auth?.data.subscription.unsubscribe();
     };
   }, []);
@@ -399,7 +409,7 @@ export default function App() {
   }
   const agenda = items.map((p) => (
     <section key={p.id} className="slot">
-      <time>{p.time}</time>
+      <time className="doseTime">{p.time}</time>
       <div className="details">
         {medicine(p.name, p.dose)}
         <p>{p.dose}</p>
@@ -463,6 +473,10 @@ export default function App() {
                   ? "Oggi"
                   : "Riepilogo"}
           </h1>
+        </div>
+        <div className="currentClock">
+          <small>Ora italiana</small>
+          <time dateTime={time}>{time}</time>
         </div>
         {items.length > 0 && (tab < 2 || tab === 4) && (
           <div
@@ -624,13 +638,25 @@ export default function App() {
                 <section className="draftList">
                   {group.rows.map(([label, title, detail], index) => (
                     <div key={index}>
-                      <small>{label}</small>
-                      {groupIndex < 3 ? (
-                        medicine(title, detail)
-                      ) : (
-                        <b>{title}</b>
-                      )}
-                      <p>{detail}</p>
+                      <div className="timing">
+                        {label.split(/(\d{1,2}:\d{2})/).map((part, i) =>
+                          i % 2 ? (
+                            <time key={i} className="doseTime">
+                              {part}
+                            </time>
+                          ) : (
+                            part
+                          ),
+                        )}
+                      </div>
+                      <div className="prescription">
+                        {groupIndex < 3 ? (
+                          medicine(title, detail)
+                        ) : (
+                          <b>{title}</b>
+                        )}
+                        <p>{detail}</p>
+                      </div>
                     </div>
                   ))}
                 </section>
@@ -646,7 +672,7 @@ export default function App() {
         <>
           {plan.map((p) => (
             <section key={p.id}>
-              <b>{p.time}</b>
+              <time className="doseTime">{p.time}</time>
               {medicine(p.name, p.dose)}
               <p>{p.dose}</p>
               <small>
