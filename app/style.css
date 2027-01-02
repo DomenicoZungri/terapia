@@ -459,3 +459,11 @@ body:has(.simple) .draftList p {
     grid-template-columns: 1fr;
   }
 }
+.device {
+  border-bottom: 1px solid var(--rule);
+  padding: 12px 0;
+}
+.device > div {
+  flex: 1;
+  min-width: 0;
+}
