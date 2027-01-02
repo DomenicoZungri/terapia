@@ -30,6 +30,22 @@ const url =
   defaultKey = process.env.NEXT_PUBLIC_VAPID_KEY;
 const db =
   process.env.NEXT_PUBLIC_DEMO === "true" ? null : createClient(url, key);
+// iPadOS 17.2+ copies Safari cookies, but not localStorage, on installation.
+const homeCookie = "__Host-terapia-install";
+function homeMode() {
+  return (
+    navigator.standalone || matchMedia("(display-mode: standalone)").matches
+  );
+}
+function installationCookie(secret = "") {
+  if (!("standalone" in navigator)) return;
+  document.cookie =
+    homeCookie +
+    "=" +
+    secret +
+    "; Path=/; Secure; SameSite=Strict; Max-Age=" +
+    (secret ? 1800 : 0);
+}
 const tabs = ["Oggi", "Agenda", "Farmaci", "Diario", "Famiglia"],
   icons = [House, CalendarDays, Pill, NotebookPen, Users];
 const zone = { timeZone: "Europe/Rome" },
@@ -133,6 +149,7 @@ export default function App() {
       });
       if (error) return alert("Connessione non disponibile. Riprova.");
     }
+    installationCookie();
     localStorage.removeItem(storage);
     setPhone(null);
 
@@ -158,6 +175,11 @@ export default function App() {
         return;
       }
       E("");
+      if (
+        !homeMode() &&
+        !document.cookie.split(/; */).includes(homeCookie + "=" + phone)
+      )
+        installationCookie(phone);
       setVapid(data.key);
       if (!document.hidden) R({ ...data, paired: true });
     }
@@ -187,15 +209,29 @@ export default function App() {
     window.addEventListener("pageshow", tick);
     navigator.serviceWorker?.register("/sw.js");
     if (!db) R({ data: demo });
-    else
+    else {
+      const invite = location.hash.match(/^#agenda=([a-f0-9]{64})$/)?.[1];
+      let token = invite;
       try {
-        const token = location.hash.match(/^#agenda=([a-f0-9]{64})$/)?.[1];
-        if (token) {
-          setPhone(token);
+        token ||= localStorage.getItem(storage);
+        if (!token && homeMode()) {
+          token = document.cookie
+            .split(/; */)
+            .find((item) => item.startsWith(homeCookie + "="))
+            ?.split("=")[1];
+        }
+        if (token && /^[a-f0-9]{64}$/.test(token)) {
           localStorage.setItem(storage, token);
-          history.replaceState(null, "", location.pathname);
-        } else setPhone(localStorage.getItem(storage));
+          if (homeMode()) installationCookie();
+          if (invite) history.replaceState(null, "", location.pathname);
+        }
       } catch {}
+      if (token && /^[a-f0-9]{64}$/.test(token)) setPhone(token);
+    }
+    function openInvite() {
+      if (/^#agenda=[a-f0-9]{64}$/.test(location.hash)) location.reload();
+    }
+    window.addEventListener("hashchange", openInvite);
     const auth = db?.auth.onAuthStateChange((_, s) => {
       U(s?.user || null);
       if (!s && !localStorage.getItem(storage)) R(null);
@@ -203,6 +239,7 @@ export default function App() {
     return () => {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("hashchange", openInvite);
       window.removeEventListener("pageshow", tick);
       auth?.data.subscription.unsubscribe();
     };
