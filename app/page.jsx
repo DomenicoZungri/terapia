@@ -1,4 +1,5 @@
 "use client";
+import Medicine from "./Medicine";
 import { useEffect, useState } from "react";
 import {
   Sun,
@@ -418,11 +419,39 @@ export default function App() {
       });
   }
   const wait = next ? minutes(next.time) - minutes(time) : 0;
+  async function savePackage(name, photo) {
+    const { error } = await db.rpc("save_package", {
+      label_in: name,
+      photo,
+      expected: row.version,
+    });
+    if (error) {
+      alert("Foto non salvata. Ricarica e verifica il nome del farmaco.");
+      return false;
+    }
+    const response = await db.from("plans").select().single();
+    if (response.data) R(response.data);
+    return true;
+  }
+  function medicine(name, dose) {
+    return (
+      <Medicine
+        key={name}
+        name={name}
+        dose={dose}
+        refId={row.data.photos?.[name]}
+        secret={row.paired ? phone : null}
+        db={db}
+        editor={!!db && !viewer && tab === 2}
+        save={savePackage}
+      />
+    );
+  }
   const agenda = items.map((p) => (
     <section key={p.id} className="slot">
       <time>{p.time}</time>
       <div className="details">
-        <b>{p.name}</b>
+        {medicine(p.name, p.dose)}
         <p>{p.dose}</p>
         <small className={record(p) ? "ok" : p.time < time ? "late" : ""}>
           {record(p)
@@ -475,7 +504,15 @@ export default function App() {
               month: "long",
             })}
           </p>
-          <h1>{tab ? tabs[tab] : "Riepilogo"}</h1>
+          <h1>
+            {viewer && tab === 4
+              ? "Avvisi"
+              : tab
+                ? tabs[tab]
+                : viewer
+                  ? "Oggi"
+                  : "Riepilogo"}
+          </h1>
         </div>
         {items.length > 0 && (tab < 2 || tab === 4) && (
           <div
@@ -489,7 +526,16 @@ export default function App() {
           </div>
         )}
       </div>
-      {draft?.groups && tab !== 3 && (
+      {tab === 2 && db && !viewer && (
+        <section>
+          <b>Foto delle confezioni</b>
+          <p>
+            Fotografa il fronte della scatola con nome e dosaggio ben leggibili.
+            Evita etichette personali. Le icone sono solo simboli.
+          </p>
+        </section>
+      )}
+      {draft?.groups && tab !== 3 && tab !== 4 && (
         <>
           <section className="draft">
             <b>Prescrizione del {draft.date} · Bozza</b>
@@ -510,21 +556,27 @@ export default function App() {
           </section>
           {(tab === 1 || tab === 2 || (viewer && !tab && !items.length)) && (
             <article>
-              {draft.groups.map((group) => (
+              {draft.groups.map((group, groupIndex) => (
                 <div key={group.title}>
                   <h2>{group.title}</h2>
                   <section className="draftList">
                     {group.rows.map(([label, title, detail], index) => (
                       <div key={index}>
                         <small>{label}</small>
-                        <b>{title}</b>
+                        {groupIndex < 3 ? (
+                          medicine(title, detail)
+                        ) : (
+                          <b>{title}</b>
+                        )}
                         <p>{detail}</p>
                       </div>
                     ))}
                   </section>
                 </div>
               ))}
-              <button onClick={() => print()}>Stampa bozza / PDF</button>
+              {!viewer && (
+                <button onClick={() => print()}>Stampa bozza / PDF</button>
+              )}
             </article>
           )}
         </>
@@ -563,9 +615,7 @@ export default function App() {
                 </span>
               </div>
               <strong className="text-5xl block my-3">{next.time}</strong>
-              <h2>
-                <Pill size={22} /> {next.name}
-              </h2>
+              {medicine(next.name, next.dose)}
               {next.dose}
               <button
                 onClick={() => {
@@ -684,9 +734,8 @@ export default function App() {
         <>
           {plan.map((p) => (
             <section key={p.id}>
-              <b>
-                {p.name} · {p.time}
-              </b>
+              <b>{p.time}</b>
+              {medicine(p.name, p.dose)}
               <p>{p.dose}</p>
               <small>
                 {p.start} {p.end && " fino al " + p.end}{" "}
@@ -800,9 +849,10 @@ export default function App() {
           <button onClick={() => print()}>Stampa / PDF</button>
         </section>
       )}
-      <nav>
+      <nav className={viewer ? "simple" : ""}>
         {tabs.map((t, i) => {
-          const Icon = icons[i];
+          if (viewer && (i === 1 || i === 3)) return null;
+          const Icon = viewer && i === 4 ? Bell : icons[i];
           return (
             <button
               key={t}
@@ -813,7 +863,7 @@ export default function App() {
               }}
             >
               <Icon />
-              {t}
+              {viewer && i === 4 ? "Avvisi" : t}
             </button>
           );
         })}
